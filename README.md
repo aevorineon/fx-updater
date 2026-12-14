@@ -1,15 +1,3 @@
-## 🚀 新版入口：FXUpdater v3
-
-> **建议新项目从 v3 文档开始接入。** 当前开发版为 `io.github.lxwise:fx-updater:3.0.0-SNAPSHOT`，Maven 的 groupId/artifactId 沿用不变。
->
-> **[👉 GitHub：v3 完整教程与示例](https://github.com/aevorineon/fx-updater/blob/v3/README.md)** ｜ **[👉 Gitee：v3 完整教程与示例](https://gitee.com/aevorineon/fx-updater/blob/v3/README.md)**
->
-> v3 重写了更新流程，支持多平台发布清单、GitHub Releases 托管、默认中英文窗口、品牌 CSS/自定义界面，以及安装重启、健康回执和成功后清理。
->
-> **2.x 项目仍可继续使用本分支。** v3 接口与 Properties 协议需要按教程迁移，不要仅替换依赖版本。快照需配置文档中的 Sonatype 快照仓库，正式安装验收请在对应系统完成。
-
----
-
 ## FXUpdater
 
 <p align="center">
@@ -35,6 +23,27 @@ FXUpdater是一个JavaFX 应用程序的自动更新启动器。提供了一个�
 [**中文文档**](https://github.com/aevorineon/fx-updater/blob/master/README.md)
 
 [**English DOC**](https://github.com/aevorineon/fx-updater/blob/master/README.en.md)
+
+## 🚀 新版入口：FXUpdater v3
+
+> **建议新项目从 v3 文档开始接入。** 当前开发版为 `io.github.lxwise:fx-updater:3.0.0-SNAPSHOT`，Maven 的 groupId/artifactId 沿用不变。
+>
+> **[👉 GitHub：v3 完整教程与示例](https://github.com/aevorineon/fx-updater/blob/v3/README.md)** ｜ **[👉 Gitee：v3 完整教程与示例](https://gitee.com/aevorineon/fx-updater/blob/v3/README.md)**
+>
+> v3 重写了更新流程，支持多平台发布清单、GitHub Releases 托管、默认中英文窗口、品牌 CSS/自定义界面，以及安装重启、健康回执和成功后清理。
+>
+> **2.x 项目仍可继续使用本分支。** v3 接口与 Properties 协议需要按教程迁移，不要仅替换依赖版本。快照需配置文档中的 Sonatype 快照仓库，正式安装验收请在对应系统完成。
+
+---
+
+## 目录
+
+- [概述](#概述)
+- [项目地址](#项目地址)
+- [Star](#star)
+- [原理](#原理)
+- [安装和使用](#安装和使用)
+- [自定义 UI](#自定义ui)
 
 ## 概述
 
