@@ -42,7 +42,7 @@ FXUpdater是一个JavaFX 应用程序的自动更新启动器。提供了一个�
 
 ## 阅读路线
 
-先读第一、二节理解文件和架构；第三节按不同 JavaFX 项目的结构讲解文件配置与代码接入，并说明 GitHub 发布时要修改的内容。第四节集中给出命令和完整本地升级演练。更多场景见第五节，参数查第六节，框架维护者的 Central 操作在第九节。
+先读第一、二节理解文件和架构；第三节按不同 JavaFX 项目的结构讲解文件配置与代码接入，并说明 GitHub 发布时要修改的内容。第四节集中给出命令和完整本地升级演练。更多场景见第五节，参数查第六节。
 
 1. [先分清版本与配置文件](#一先分清版本与配置文件)
 2. [v3 设计架构](#二v3-设计架构)
@@ -52,7 +52,6 @@ FXUpdater是一个JavaFX 应用程序的自动更新启动器。提供了一个�
 6. [配置参数逐项说明](#六配置参数逐项说明)
 7. [发布工具与签名](#七发布工具与签名)
 8. [故障排查与验收](#八故障排查与验收)
-9. [框架维护与 Maven Central 发布](#九框架维护与-maven-central-发布)
 
 ## 一、先分清版本与配置文件
 
@@ -978,21 +977,3 @@ image 在缺少身份时也会创建；已有身份必须匹配目标版本，�
 发布验收：正确新版与说明、取消后继续使用、断点下载、安装前保存、旧进程退出、新版打开、数据保留、成功后清理。必须在实际分发系统/安装器验收，清单选择测试不能替代原生安装实机测试。
 
 1.0/2.0 坐标不变且已发布产物保持可用。v3 入口为 com.lxwise.updater.FXUpdater，旧 service 包接口和 JSON 不二进制兼容。先手动安装迁移到 v3 协议的业务版本，再持续自动发布。
-
-
-## 九、框架维护与 Maven Central 发布
-
-仓库账号已迁移为 **aevorineon**，GitHub/Gitee 链接使用新账号。为了保持既有 Maven 用户兼容，坐标继续使用 **io.github.lxwise:fx-updater**，Java 包名也保持不变。两个 Central namespace 的存在不要求更换已有坐标。
-
-本次发布版本是 **3.0.0-SNAPSHOT**。现有 release profile 使用 publishingServerId=lxwise 读取本机 Maven settings.xml 的发布凭据；这个 server ID 是配置键名，不是当前 GitHub 账号名，不能只因账号更名而单独更改。
-
-```powershell
-# 验证并生成带 GPG 签名的主包、源码包和 Javadoc：
-mvn -Prelease verify '-Dnginx.home=D:/develop/nginx-1.31.1'
-# 确认发布时执行；0.8.0 插件支持直接发布 SNAPSHOT：
-mvn -Prelease deploy '-Dnginx.home=D:/develop/nginx-1.31.1'
-```
-
-SNAPSHOT 上传到文首 Sonatype 快照仓库，需要对应 io.github.lxwise namespace 开启 SNAPSHOTs；它不会作为正式版列入稳定版 Central。将来发布不带后缀的正式版时，autoPublish=false 会保留 Portal 人工确认步骤，已发布正式版本不能覆盖，快照则可以更新。
-
-CoreTest、NginxTest、ViewTest 是有效回归，运行时 JAR 不包含这些测试、演示源码、IDE 状态或第三方库。install.ps1/install.sh 是独立安装所必需的运行时助手，不能作为“测试脚本”删除。macOS/Linux 原生安装仍需对应平台验收。
