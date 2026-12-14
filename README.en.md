@@ -19,7 +19,8 @@ FXUpdater is an automatic update launcher for JavaFX applications. It provides a
 </p>
 
 
-> **Version**: 3.0.0-SNAPSHOT | **Coordinates**: `io.github.lxwise:fx-updater:3.0.0-SNAPSHOT`
+> **Channel**: Maven Central stable releases | **Coordinates**: `io.github.lxwise:fx-updater`
+> [![Maven Central](https://img.shields.io/maven-central/v/io.github.lxwise/fx-updater.svg)](https://central.sonatype.com/artifact/io.github.lxwise/fx-updater)
 
 The complete v3 architecture, beginner walkthrough and configuration reference are maintained in the [Chinese README](README.md). See the [example index](examples/README.md) for copyable files.
 
@@ -44,6 +45,6 @@ mvn test '-Dnginx.home=D:/develop/nginx-1.31.1'
 mvn -Prelease verify -Dgpg.skip=true '-Dnginx.home=D:/develop/nginx-1.31.1'
 ```
 
-Skipping GPG is only for local packaging checks. A real Central deployment requires signed artifacts, credentials and namespace authorization. The release profile uses manual Portal publishing. No Central upload is performed by these verification commands. See the main README for maintainers' steps and platform validation limits.
+Skipping GPG is only for local packaging checks. A real Central deployment requires signed artifacts, credentials and namespace authorization. The release profile uses manual Portal publishing. No Central upload is performed by these verification commands. See the main README for integration examples and platform validation limits.
 
-Snapshots require the [Central snapshot repository](https://central.sonatype.org/publish/publish-portal-snapshots/). The current version is 3.0.0-SNAPSHOT; add the repository shown in the Chinese README. Stable-release Portal approval is separate from snapshot deployment.
+Stable versions resolve from Maven Central without a snapshot repository. Choose a released version from the badge above and set it once in the host POM as `fx-updater.version`; reference `${fx-updater.version}` in the dependency. The Chinese README shows the complete configuration and derives publisher JAR paths from that same property. The runnable quick-start example keeps its concrete SDK version in one POM property.

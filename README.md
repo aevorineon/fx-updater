@@ -18,27 +18,19 @@ FXUpdater是一个JavaFX 应用程序的自动更新启动器。提供了一个�
    </a>
 </p>
 
-> **版本**：3.0.0-SNAPSHOT | **Maven 坐标**：`io.github.lxwise:fx-updater:3.0.0-SNAPSHOT`
+> **发行渠道**：Maven Central 正式版 | **Maven 坐标**：`io.github.lxwise:fx-updater`
+> [![Maven Central](https://img.shields.io/maven-central/v/io.github.lxwise/fx-updater.svg)](https://central.sonatype.com/artifact/io.github.lxwise/fx-updater)
 > 框架最低 Java 11，JavaFX 由业务项目提供。本文完整演练使用 JDK 25、JavaFX 23 和 Windows 本地 Nginx。
 
 [English](README.en.md) · [示例文件导航](examples/README.md)
 
-### 当前快照版的获取方式
+### 获取正式版与统一管理框架版本
 
-本次版本为 **3.0.0-SNAPSHOT**，使用 Sonatype Central 的快照仓库，不是正式版 Central 稳定仓库。业务项目除了依赖还需添加以下仓库（或先在框架源码执行 mvn install 使用本地构建）：
+正式版直接从 Maven Central 获取，**不需要添加快照仓库**。当前正式版本可点击上方 Maven Central 徽标查看。
 
-```xml
-<repositories>
-    <repository>
-        <id>central-portal-snapshots</id>
-        <url>https://central.sonatype.com/repository/maven-snapshots/</url>
-        <releases><enabled>false</enabled></releases>
-        <snapshots><enabled>true</enabled></snapshots>
-    </repository>
-</repositories>
-```
+本文统一用 `${fx-updater.version}` 引用框架版本。在业务 POM 中只维护一个 `fx-updater.version` 属性；第三节会说明如何填写。业务自己的 `app.version` 与框架版本是两回事，仍随业务发布变化。
 
-以下未带快照后缀的“3.0.0”指未来正式版或 v3 系列，业务软件自己的 1.0.0/2.0.0 等版本保持不变。[Sonatype 快照说明](https://central.sonatype.org/publish/publish-portal-snapshots/)。
+仓库中可直接运行的 [quick-start POM](examples/quick-start/pom.xml) 已配置本次正式版，版本也集中在同名属性中。命令中的 JAR 文件名从 POM 读取版本生成，不用逐处改版本号。
 
 ## 阅读路线
 
@@ -59,7 +51,7 @@ FXUpdater是一个JavaFX 应用程序的自动更新启动器。提供了一个�
 
 | 名称 | 本文示例 | 在哪里修改 |
 | --- | --- | --- |
-| 框架版本 | fx-updater 3.0.0-SNAPSHOT | 业务 POM 的依赖版本，不随业务每次发布而改变 |
+| 框架版本 | fx-updater `${fx-updater.version}` | 业务 POM 的依赖版本，不随业务每次发布而改变 |
 | 当前业务版本 | desk-notes 1.0.0 | 旧版业务 POM 顶部 version，打进旧程序 |
 | 新业务版本 | desk-notes 1.1.0 | 新版业务 POM 顶部 version、发布草稿 version |
 
@@ -156,17 +148,26 @@ app-image/DMG 支持目录回滚。原生安装器由系统管理自己的事务
 | 已有按钮、菜单或 Controller | 将手动检查动作绑定到 checkUpdate | 是 |
 | 业务根目录 release-draft.properties | 发布时填写新版本、notes 和各平台的包 | 否，只在发布端使用 |
 
-**框架依赖：** 放进现有 dependencies，保留原有 JavaFX 依赖。
+**框架依赖：** 先在现有 `properties` 中增加下面的属性，将 `REPLACE_WITH_RELEASE_VERSION` 替换成上方 Maven Central 页面的正式版本号。不要把这个占位文字原样用于构建。之后升级框架只修改这个属性，依赖和发布工具共同使用它。
+
+```xml
+<properties>
+    <!-- 合并进已有 properties，不要创建重复节点。 -->
+    <fx-updater.version>REPLACE_WITH_RELEASE_VERSION</fx-updater.version>
+</properties>
+```
+
+下面放进现有 dependencies，保留原有 JavaFX 依赖：
 
 ```xml
 <dependency>
     <groupId>io.github.lxwise</groupId>
     <artifactId>fx-updater</artifactId>
-    <version>3.0.0-SNAPSHOT</version>
+    <version>${fx-updater.version}</version>
 </dependency>
 ```
 
-**业务版本：** 例如自己的 POM 顶部 version 是 2.0.0，下面客户端的当前版本就应是 2.0.0。框架依赖 3.0.0-SNAPSHOT 和业务版本是两回事。
+**业务版本：** 例如自己的 POM 顶部 version 是 2.0.0，下面客户端的当前版本就应是 2.0.0。框架依赖 `${fx-updater.version}` 和业务版本是两回事。
 
 **资源过滤：** 合并到现有 build/resources，不要整体覆盖 POM，也不要创建重复的 build 节点。
 
@@ -403,7 +404,7 @@ linux-x64.app-image.entry=bin/MyApp
 | 业务 POM 顶部 version | 2.0.0 | 改为 2.1.0 |
 | 客户端 app.version | Maven 过滤得到 2.0.0 | 重新打包后得到 2.1.0；手填值则手动改 |
 | 客户端 app.id/source | 自己的稳定身份和业务仓库 | 保持不变 |
-| 框架依赖 | 3.0.0-SNAPSHOT | 保持不变，除非专门升级框架 |
+| 框架依赖 | `${fx-updater.version}` | 保持不变，除非专门升级框架 |
 | 草稿 version/tag | 2.0.0 / v2.0.0 | 改为 2.1.0 / v2.1.0 |
 | 草稿 notes | 首次发布说明 | 本次新增、优化与修复 |
 | 草稿 file | 2.0.0 的真实包名 | 新版真实包名，通常包含 2.1.0 |
@@ -448,10 +449,11 @@ jpackage --version
 ```powershell
 $sdk=(Get-Location).Path
 mvn install
-$tool=Join-Path $sdk 'target/fx-updater-3.0.0-SNAPSHOT.jar'
+$sdkVersion=([xml](Get-Content (Join-Path $sdk 'pom.xml') -Raw)).project.version
+$tool=Join-Path $sdk "target/fx-updater-$sdkVersion.jar"
 ```
 
-预期 BUILD SUCCESS，且 tool 路径存在。install 只安装到本地 Maven，不上传 Central。3.0.0 未公开发布时先执行本步骤；正式发布后，业务项目可以直接从 Central 引入。
+预期 BUILD SUCCESS，且 tool 路径存在。install 只安装到本地 Maven，不上传 Central。此演练使用当前源码构建的工具；普通业务接入直接引用 Central 正式版即可。
 
 ### 第 2 步：复制完整示例并认识文件
 
@@ -478,7 +480,7 @@ desk-notes/
 
 | 文件 | 本例已配置什么 | 接自己的软件时改哪里 |
 | --- | --- | --- |
-| pom.xml | 业务 1.0.0，框架 3.0.0-SNAPSHOT，JavaFX 和打包插件 | 保留业务 POM，只合并依赖和资源规则 |
+| pom.xml | 业务 1.0.0，框架 `${fx-updater.version}`，JavaFX 和打包插件 | 保留业务 POM，只合并依赖和资源规则 |
 | Launcher.java | 启动 DeskNotes Application | 已有入口可继续使用，不必新增 |
 | DeskNotes.java | show 后 init，按钮手动检查，stop 保存文字 | 在已有 Application 对应位置补调用 |
 | fx-updater.properties | desk-notes、localhost:18792、手动检查 | app.id、来源、语言、包类型 |
@@ -527,7 +529,7 @@ Start-Process -FilePath "$installed/desk-notes.exe" -WorkingDirectory $installed
 
 ### 第 5 步：准备新版 1.1.0 和更新说明
 
-打开演练项目 pom.xml，**只把项目顶部 version 从 1.0.0 改成 1.1.0**。fx-updater 依赖仍是 3.0.0-SNAPSHOT，打包插件仍保留其版本。
+打开演练项目 pom.xml，**只把项目顶部 version 从 1.0.0 改成 1.1.0**。fx-updater 依赖仍是 `${fx-updater.version}`，打包插件仍保留其版本。
 
 打开根目录 release-draft.properties：
 
@@ -926,8 +928,11 @@ UTF-8 编码。Windows 路径推荐 /；反斜线必须写成 `\\`。`${project.
 同一个框架 JAR 也是发布工具，无需启动 JavaFX。已经从 Central 引入的业务可复制工具：
 
 ```powershell
-mvn dependency:copy -Dartifact=io.github.lxwise:fx-updater:3.0.0-SNAPSHOT -DoutputDirectory=target/update-tools
-$tool='target/update-tools/fx-updater-3.0.0-SNAPSHOT.jar'
+# 在第三节配置了 fx-updater.version 属性的业务项目根目录执行。
+$updaterVersion=([xml](Get-Content pom.xml -Raw)).project.properties.'fx-updater.version'
+if (!$updaterVersion -or $updaterVersion -eq 'REPLACE_WITH_RELEASE_VERSION') { throw '请先配置 fx-updater.version 正式版本号' }
+mvn org.apache.maven.plugins:maven-dependency-plugin:3.8.1:copy "-Dartifact=io.github.lxwise:fx-updater:$updaterVersion" -DoutputDirectory=target/update-tools
+$tool="target/update-tools/fx-updater-$updaterVersion.jar"
 ```
 
 | 命令 | 参数顺序 | 何时执行 |
@@ -958,7 +963,7 @@ image 在缺少身份时也会创建；已有身份必须匹配目标版本，�
 
 | 现象 | 检查与处理 |
 | --- | --- |
-| Maven 找不到 3.0.0-SNAPSHOT | 配置文首快照仓库；尚未上传时可先 mvn install 使用本地构建 |
+| Maven 找不到框架依赖 | 检查 fx-updater.version 是否填写已发布正式版；检查 Maven 镜像是否同步，必要时使用 mvn -U 刷新 |
 | Invalid SemVer | 看 target/classes/fx-updater.properties；三段版本，不能残留 Maven 占位符 |
 | IDE 检查能用，安装缺路径 | 运行真正打包的启动器，或明确 root/executable |
 | 已是最新版本 | 是否从旧版窗口检查；运行新版不会重复更新 |

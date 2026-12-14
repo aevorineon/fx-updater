@@ -11,7 +11,7 @@ public final class ConfiguredApplication {
 
   /**
    * @param application 用于查找 resources/themes/updater-brand.css 的宿主类
-   * @param version 真实应用 SemVer，而不是框架的 3.0.0 版本
+   * @param version 真实应用 SemVer，而不是框架的依赖版本
    * @param root 非 jpackage 应用的安装根目录；标准 jpackage 应用传 null
    * @param executable 非 jpackage 应用的可执行入口；标准应用传 null
    * @param saveState FX 线程执行的状态保存动作；正常退出还需 stop 释放业务线程
