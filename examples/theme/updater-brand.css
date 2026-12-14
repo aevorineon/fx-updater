@@ -1,0 +1,18 @@
+/* 复制进宿主 resources/themes，在 Java 中用 getResource(...).toExternalForm() 加载。
+ * 这里只覆盖品牌颜色，其余布局沿用默认窗口，不新增字体/图片依赖。 */
+.fx-updater .update-primary { -fx-background-color: #09816e; -fx-border-color: #09816e; }
+.fx-updater .update-primary:hover { -fx-background-color: #066554; -fx-border-color: #066554; }
+.fx-updater .update-primary:armed { -fx-background-color: #044f43; -fx-border-color: #044f43; }
+.fx-updater .progress-bar > .bar { -fx-background-color: #09816e; }
+.fx-updater .update-percentage { -fx-text-fill: #09816e; }
+.fx-updater .update-symbol { -fx-stroke: #09816e; }
+.fx-updater .update-symbol-surface { -fx-background-color: #e6f5f1; }
+
+/* 预览或无更新时也能看到品牌配色；完全自定义布局复用这些类名。 */
+.fx-updater .update-secondary { -fx-text-fill: #09816e; -fx-border-color: #a6d7cb; }
+.fx-updater .update-secondary:hover { -fx-background-color: #e6f5f1; }
+.fx-updater .custom-notes { -fx-text-fill: #36534b; -fx-control-inner-background: #f4faf8; }
+
+/* 仅示例业务窗口使用，避免把业务样式写进所有 JavaFX 窗口。 */
+.brand-example { -fx-background-color: #f4faf8; -fx-font-size: 14px; }
+.brand-example .button { -fx-background-color: #09816e; -fx-text-fill: white; -fx-padding: 10 18; }

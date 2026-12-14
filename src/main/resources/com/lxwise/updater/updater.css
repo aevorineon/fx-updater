@@ -1,0 +1,58 @@
+/* 默认窗口主题。全部样式使用稳定 CSS 类名，宿主 stylesheet 在本文件之后加载。
+ * 无位图、第三方字体或 UI 库；字体由系统回退提供。visible/managed 由界面状态控制。
+ */
+.update-window { -fx-background-color: transparent; }
+.fx-updater {
+    -fx-font-family: "Microsoft YaHei UI";
+    -fx-font-size: 13px;
+    -fx-background-color: #ffffff;
+    -fx-background-radius: 18;
+    -fx-border-color: #e6eaf1;
+    -fx-border-radius: 18;
+    -fx-border-width: 1;
+    -fx-effect: dropshadow(gaussian, rgba(20, 32, 58, .14), 16, .12, 0, 5);
+}
+.fx-updater .label { -fx-text-fill: #18243c; }
+/* 自绘标题栏与内容区；拖拽和键盘动作在 DefaultUpdateView 中处理。 */
+.update-window-bar { -fx-padding: 16 18 4 28; }
+.fx-updater .update-caption { -fx-font-size: 11px; -fx-text-fill: #7b879b; -fx-font-weight: bold; }
+.update-content { -fx-padding: 18 28 26 28; }
+.update-symbol-surface { -fx-background-color: #edf3ff; -fx-background-radius: 16; }
+.update-symbol { -fx-fill: transparent; -fx-stroke: #3b6eea; -fx-stroke-width: 1.9; -fx-stroke-line-cap: round; -fx-stroke-line-join: round; }
+.fx-updater .update-title { -fx-font-size: 23px; -fx-font-weight: bold; -fx-text-fill: #18243c; }
+.fx-updater .update-status { -fx-text-fill: #8290a4; -fx-font-size: 12px; }
+/* 说明区允许滚动，避免长版本说明将底部操作按钮挤出窗口。 */
+.update-release-notes { -fx-padding: 4 0 0 0; }
+.fx-updater .update-section-label { -fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #8290a4; }
+.fx-updater .update-notes { -fx-text-fill: #516076; -fx-line-spacing: 8; -fx-padding: 0 10 0 0; }
+.fx-updater .scroll-pane, .fx-updater .scroll-pane > .viewport { -fx-background-color: transparent; -fx-background-insets: 0; -fx-padding: 0; -fx-border-width: 0; }
+.fx-updater .scroll-bar { -fx-background-color: transparent; -fx-background-insets: 0; -fx-padding: 0; -fx-pref-width: 5; }
+.fx-updater .scroll-bar .track { -fx-background-color: transparent; }
+.fx-updater .scroll-bar .thumb { -fx-background-color: #d9e0eb; -fx-background-radius: 4; }
+.fx-updater .scroll-bar .thumb:hover { -fx-background-color: #b5c2d6; }
+.fx-updater .scroll-bar .increment-button, .fx-updater .scroll-bar .decrement-button { -fx-padding: 0; -fx-pref-height: 0; -fx-background-color: transparent; }
+.fx-updater .scroll-bar .increment-arrow, .fx-updater .scroll-bar .decrement-arrow { -fx-padding: 0; -fx-shape: ""; }
+/* 进度和操作区；默认/必须更新状态复用同一布局。 */
+.update-footer { -fx-padding: 18 0 0 0; -fx-border-color: #edf0f5 transparent transparent transparent; -fx-border-width: 1 0 0 0; }
+.fx-updater .update-detail { -fx-text-fill: #8995a7; -fx-font-size: 11px; }
+.fx-updater .update-progress-label { -fx-text-fill: #687990; -fx-font-size: 11px; }
+.fx-updater .update-percentage { -fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #3b6eea; }
+.fx-updater .progress-bar { -fx-pref-height: 5; -fx-min-height: 5; -fx-max-height: 5; -fx-padding: 0; }
+.fx-updater .progress-bar > .track { -fx-background-color: #eef2f8; -fx-background-insets: 0; -fx-background-radius: 4; }
+.fx-updater .progress-bar > .bar { -fx-background-color: #4779f1; -fx-background-insets: 0; -fx-background-radius: 4; -fx-padding: 3; }
+/* 统一按钮尺寸、焦点反馈和状态色；次要与关闭按钮单独覆盖。 */
+.fx-updater .button {
+    -fx-cursor: hand; -fx-font-size: 12px; -fx-font-weight: bold;
+    -fx-padding: 11 23; -fx-background-radius: 8; -fx-border-radius: 8; -fx-border-width: 1;
+    -fx-background-insets: 0; -fx-focus-color: transparent; -fx-faint-focus-color: transparent;
+}
+.fx-updater .update-primary { -fx-background-color: #416feb; -fx-text-fill: white; -fx-border-color: #416feb; }
+.fx-updater .update-primary:hover { -fx-background-color: #315ed4; -fx-border-color: #315ed4; }
+.fx-updater .update-primary:armed { -fx-background-color: #234ebc; -fx-border-color: #234ebc; }
+.fx-updater .update-primary:disabled { -fx-opacity: .65; }
+.fx-updater .update-secondary { -fx-background-color: #ffffff; -fx-border-color: #e4e9f1; -fx-text-fill: #68768c; }
+.fx-updater .update-secondary:hover { -fx-background-color: #f3f6fb; -fx-border-color: #d8e0ec; }
+.fx-updater .button:focused { -fx-effect: dropshadow(gaussian, rgba(65,111,235,.28), 6, .1, 0, 0); }
+.fx-updater .update-close { -fx-background-color: transparent; -fx-border-color: transparent; -fx-padding: 8; -fx-background-radius: 7; -fx-min-width: 30; -fx-min-height: 30; }
+.fx-updater .update-close:hover { -fx-background-color: #f0f3f8; }
+.update-close-icon { -fx-stroke: #9aa5b5; -fx-stroke-width: 1.5; -fx-stroke-line-cap: round; }

@@ -1,7 +1,7 @@
 ## FXUpdater
 
 <p align="center">
-  <a href="https://github.com/lxwise/fx-updater/">
+  <a href="https://github.com/aevorineon/fx-updater/">
     <img src="./doc/fx-updater.png" alt="FXUpdater" ">
   </a>
 </p>
@@ -11,1453 +11,988 @@ FXUpdater是一个JavaFX 应用程序的自动更新启动器。提供了一个�
 </p>
 
 <p align="center">
-   <a target="_blank" href="https://github.com/lxwise/fx-updater">
+   <a target="_blank" href="https://github.com/aevorineon/fx-updater">
       <img src="https://img.shields.io/hexpm/l/plug.svg"/>
       <img src="https://img.shields.io/badge/build-maven-green"/>
-      <img src="https://img.shields.io/badge/java-9%2B-%23F27E3F"/>
+      <img src="https://img.shields.io/badge/java-11%2B-%23F27E3F"/>
    </a>
 </p>
 
-> **版本**：2.0 | **技术栈**：Java 21 + JavaFX 23.0.1 + Gson 2.10 + Maven  
-> **Maven 坐标**：`io.github.lxwise:fx-updater:2.0.1`
+> **版本**：3.0.0-SNAPSHOT | **Maven 坐标**：`io.github.lxwise:fx-updater:3.0.0-SNAPSHOT`
+> 框架最低 Java 11，JavaFX 由业务项目提供。本文完整演练使用 JDK 25、JavaFX 23 和 Windows 本地 Nginx。
 
-[**中文文档**](https://github.com/lxwise/fx-updater/blob/master/README.md)
+[English](README.en.md) · [示例文件导航](examples/README.md)
 
-[**English DOC**](https://github.com/lxwise/fx-updater/blob/master/README.en.md)
+### 当前快照版的获取方式
 
-## 目录
+本次版本为 **3.0.0-SNAPSHOT**，使用 Sonatype Central 的快照仓库，不是正式版 Central 稳定仓库。业务项目除了依赖还需添加以下仓库（或先在框架源码执行 mvn install 使用本地构建）：
 
-- [概述](#概述)
-- [项目地址](#项目地址)
-- [Star](#star)
-- [原理](#原理)
-- [核心特性](#核心特性)
-- [快速开始](#快速开始)
-- [安装和使用](#安装和使用)
-  - [1. 依赖安装](#1-依赖安装)
-  - [2. 代码使用](#2-代码使用)
-  - [3. 配置版本文件](#3-配置版本文件)
-- [核心 API 详解](#核心-api-详解)
-  - [FXUpdater 类](#fxupdater-类)
-  - [UpdateConfig 类（Builder 模式）](#updateconfig-类builder-模式)
-  - [UpdateMode 枚举](#updatemode-枚举)
-- [使用示例](#使用示例)
-  - [一行式极简调用（推荐）](#一行式极简调用推荐)
-  - [经典构造方式](#经典构造方式)
-  - [Builder 高级配置](#builder-高级配置)
-  - [四种更新模式示例](#四种更新模式示例)
-  - [纯代码手动配置（不读取配置文件）](#纯代码手动配置不读取配置文件)
-  - [使用 build() 获取 FXUpdater 实例](#使用-build-获取-fxupdater-实例)
-- [功能特性详解](#功能特性详解)
-  - [四种更新模式](#四种更新模式)
-  - [语义化版本比较](#语义化版本比较)
-  - [断点续传与重试机制](#断点续传与重试机制)
-  - [跨平台支持](#跨平台支持)
-  - [自动重启功能](#自动重启功能)
-  - [日志记录](#日志记录)
-  - [国际化（i18n）](#国际化i18n)
-- [工具类 API](#工具类-api)
-- [数据模型](#数据模型)
-- [自定义 UI](#自定义-ui)
-- [向后兼容性说明](#向后兼容性说明)
-- [错误处理与异常说明](#错误处理与异常说明)
-- [最佳实践建议](#最佳实践建议)
-- [项目结构](#项目结构)
-- [常见问题 FAQ](#常见问题-faq)
+```xml
+<repositories>
+    <repository>
+        <id>central-portal-snapshots</id>
+        <url>https://central.sonatype.com/repository/maven-snapshots/</url>
+        <releases><enabled>false</enabled></releases>
+        <snapshots><enabled>true</enabled></snapshots>
+    </repository>
+</repositories>
+```
 
----
+以下未带快照后缀的“3.0.0”指未来正式版或 v3 系列，业务软件自己的 1.0.0/2.0.0 等版本保持不变。[Sonatype 快照说明](https://central.sonatype.org/publish/publish-portal-snapshots/)。
 
-## 概述
+## 阅读路线
 
-还在为写好应用不知道如何做更新而发愁吗？还在为研究外面各种更新框架的而不知道怎么使用而烦恼吗？那恭喜你FXUpdater就是解决您的烦恼而生。FXUpdater是一个纯java写的JavaFX 应用程序的自动更新启动器。无第三方框架，对当前应用程序完全无侵入，只需几个简单的配置即可开箱即用。FXUpdater提供了一个一体化的方案来解决基于JavaFX 框架并打包为独立桌面应用程序的应用程序的更新升级问题。它既具有漂亮的 GUI界面，提供简洁明了的操作，又具有全平台(Windows、MAC OS、Linux)执行更新所需的机制。如果您不喜欢默认的样式，只需简单的几行代码您就可以自定义更新程序的样式。
+先读第一、二节理解文件和架构；第三节按不同 JavaFX 项目的结构讲解文件配置与代码接入，并说明 GitHub 发布时要修改的内容。第四节集中给出命令和完整本地升级演练。更多场景见第五节，参数查第六节，框架维护者的 Central 操作在第九节。
 
-## 项目地址
+1. [先分清版本与配置文件](#一先分清版本与配置文件)
+2. [v3 设计架构](#二v3-设计架构)
+3. [接入 JavaFX 项目（不同项目的接入示例）](#三接入-javafx-项目)
+4. [从零演练一次真实升级（本地 Nginx）](#四从零演练一次真实升级)
+5. [更多接入案例](#五更多接入案例)
+6. [配置参数逐项说明](#六配置参数逐项说明)
+7. [发布工具与签名](#七发布工具与签名)
+8. [故障排查与验收](#八故障排查与验收)
+9. [框架维护与 Maven Central 发布](#九框架维护与-maven-central-发布)
 
-**Gitee 地址：** [https://gitee.com/lxwise/fx-updater](https://gitee.com/lxwise/fx-updater)
+## 一、先分清版本与配置文件
 
-**Github 地址：** [https://github.com/lxwise/fx-updater](https://github.com/lxwise/fx-updater)
+假设你写了一个叫 Desk Notes 的记事本，现在安装的是 1.0.0，准备发布 1.1.0：
 
-## Star
+| 名称 | 本文示例 | 在哪里修改 |
+| --- | --- | --- |
+| 框架版本 | fx-updater 3.0.0-SNAPSHOT | 业务 POM 的依赖版本，不随业务每次发布而改变 |
+| 当前业务版本 | desk-notes 1.0.0 | 旧版业务 POM 顶部 version，打进旧程序 |
+| 新业务版本 | desk-notes 1.1.0 | 新版业务 POM 顶部 version、发布草稿 version |
 
-ps: 虽然我知道，大部分人和作者菌一样喜欢白嫖，都是看了直接下载源代码后就潇洒的离开。但我还是想请各位喜欢本项目的小伙伴：**Star**，**Star**，**Star**。只有你们的**Star**本项目才能有更多的人看到，才有更多志同道合的小伙伴一起加入完善本项目。请小伙伴们动动您可爱的小手，给本项目一个**Star**。**同时也欢迎大家提交pr，一起改进项目** 。
+接入时需要区分以下文件：
 
-## 原理
+| 文件 | 描述什么 | 放在哪里 | 谁读取 | 是否上传 |
+| --- | --- | --- | --- | --- |
+| `fx-updater.properties` | 当前安装的身份、版本和更新地址 | **业务项目** src/main/resources 根目录 | 客户端 init | 随业务应用打包，不单独上传 |
+| `release-draft.properties` | 新版本、notes、各平台包文件及布局 | 业务项目根目录或发布工作目录 | 发布工具 manifest | 不直接上传 |
+| `update.properties` | 自动填好真实大小和摘要的发布清单 | 发布工具输出目录 | 客户端通过网络读取 | 与安装包一起上传 |
+| `fx-release.properties` | 完整 ZIP 镜像的身份和版本证明 | 工具写入镜像根目录 | 安装前校验 | 自动随 ZIP 发布，不用手写 |
 
-应用启动时先创建`FXUpdater`更新器并调用`checkAppUpdate`方法,调用 `checkAppUpdate` 方法时，后台线程会先去查找当前应用资源目录下的`app.properties`应用信息文件,读取里面的版本配置文件并查找更新。如果找到相关更新,再调用后台程序确认更新是否可用,这里使用的确定更新是否可用的算法超级简单：即如果存在编号较大的版本，则有可用的更新。如果找到更新，则会显示一个更新对话框，通知用户有可用更新，显示更新日志等信息。用户可以选择忽略或安装更新。如果用户选择安装更新，框架将根据找到的更新，根据当前平台自动下载对应的安装程序，同时会在GUI界面实时告知用户当前下载进度。当安装程序下载成功，通知用户可以进行安装，用户点击安装后程序将自动执行命令启动应用安装，更新结束时，应用程序将重新启动。安装过程中不需要用户干预。
+**更新说明只维护在发布草稿的 `notes` 中，用 `\n` 换行，不需要另建 Markdown 说明文件。**
 
-<img src="/doc/fxupdater_01.gif" alt="fxupdater_01" style="zoom: 50%;" />
+```properties
+# 客户端 fx-updater.properties：当前正在运行的版本
+app.id=desk-notes
+app.version=1.0.0
+update.source=github:your-name/desk-notes
+```
 
-## 核心特性
+```properties
+# 发布端 release-draft.properties：准备发布的目标版本
+app.id=desk-notes
+version=1.1.0
+notes=Desk Notes 1.1.0\n\n• 改善编辑体验\n• 修复已知问题
+windows-x64.app-image.file=desk-notes-1.1.0-windows-x64.zip
+windows-x64.app-image.root=desk-notes
+windows-x64.app-image.entry=desk-notes.exe
+```
 
-| 特性 | 说明 |
-|------|------|
-| **极简接入** | 最少仅需 2 项配置 + 1 行代码即可启用自动更新 |
-| **多种更新模式** | 交互式 / 静默 / 后台下载 / 仅检查 四种模式 |
-| **语义版本比较** | 基于 SemVer 标准比较版本号，无需手动维护 releaseId |
-| **断点续传** | 下载中断后自动从断点恢复 |
-| **失败重试** | 下载失败自动重试，递增延迟策略 |
-| **跨平台** | Windows (x64/x86)、macOS、Linux 全平台支持 |
-| **多安装格式** | exe、msi、dmg、pkg、deb、rpm、tar.gz、zip |
-| **国际化** | 内置 12 种语言支持 |
-| **主题定制** | 通过 CSS 文件自定义更新界面样式 |
-| **双格式配置** | 同时支持经典格式和简化格式的 JSON 配置 |
+草稿没有 size/sha256，不能直接重命名上传。后面的发布命令会从真实 ZIP 生成这两项。
 
----
+## 二、v3 设计架构
 
-## 快速开始
+### 少量接入入口，复杂安装逻辑留在框架内部
 
-### 第一步：添加 Maven 依赖
+```mermaid
+flowchart TD
+    Host[业务 JavaFX 应用] --> Config[UpdateConfig 客户端配置]
+    Host --> Entry[FXUpdater 初始化与调度]
+    Entry --> Client[UpdateClient 清单与下载校验]
+    Entry --> View[UpdateView 界面接口]
+    View --> Default[默认中英文窗口与 CSS]
+    View --> Custom[宿主自定义界面]
+    Client --> Prepare[内部安装模块 验证与解压暂存]
+    Prepare --> Helper[独立 PowerShell 或 sh 助手]
+    Helper --> New[旧进程退出后 安装并启动新版]
+    New --> Receipt[新版 init 健康回执]
+    Receipt --> Cleanup[Maintenance 成功后清理旧文件]
+    Publisher[发布者] --> Tool[ReleaseTool 生成包和清单]
+    Tool --> Storage[HTTPS 或公开 GitHub Releases]
+    Storage --> Client
+```
+
+| 模块 | 工作 | 接入者需要做什么 |
+| --- | --- | --- |
+| FXUpdater | 每 JVM 一个实例，调度检查、下载、安装、生命周期 | 初始化，绑定手动检查，退出时 close |
+| UpdateConfig | 读取配置、默认值和参数校验 | 修改客户端配置，或使用 Builder |
+| UpdateClient | HTTPS、GitHub 固定版本、验签、Range 续传和摘要校验 | 普通接入不用直接调用；底层方法阻塞 |
+| UpdateView / DefaultUpdateView | 默认 UI 或业务自定义 UI，回调在 FX 线程 | 改颜色用 CSS，全替换时实现接口 |
+| Installer / Archives / InstallPlan | 内部事务准备、安全解压、系统命令 | 内部实现，不直接调用 |
+| install.ps1 / install.sh | 独立于旧 JVM，等待退出、替换、重启、回执与回滚 | 必需运行时资源，不是多余测试脚本 |
+| Maintenance | 成功事务清理，占用文件后续重试 | 自动运行 |
+| ReleaseTool | metadata/image/manifest/keys/sign 命令 | 发布端使用，同一个 JAR 提供 |
+
+运行时使用 JDK 自带 HTTP、ZIP、加密和日志能力，没有额外 JSON、HTTP、UI 或日志第三方运行时库。JavaFX Controls 是 provided，JUnit 只用于测试。文档、示例和测试不进入运行时 JAR。
+
+### 一次升级的顺序
+
+1. 业务数据和主窗口初始化成功，在 FX 线程调用 init。
+2. 框架按系统、JVM 架构、当前安装类型选包，不会把 MSI 安装版盲目切换为 ZIP。
+3. 下载、校验和解压在后台执行，用户确认安装前不退出宿主。
+4. 用户确认后，先运行 beforeExit 保存动作，再启动独立助手；助手就绪后调用 Platform.exit。
+5. 宿主 stop 释放业务线程和连接，旧进程真正退出后助手才修改程序文件。
+6. 新版再次 init，核对应用 ID、目标版本与位置后确认健康。
+7. 成功后清理旧目录、暂存和下载包；镜像启动失败时恢复旧目录，保留诊断现场。
+
+app-image/DMG 支持目录回滚。原生安装器由系统管理自己的事务。程序回滚不会撤销数据库迁移或外部文件变化。
+
+## 三、接入 JavaFX 项目
+
+本节面向不同类型的 JavaFX 业务项目，说明**文件放在哪里、代码接在哪里、哪些参数必须换成自己的**。先完成下面的通用配置，再选择与你项目结构相似的示例。打包命令、目录复制和真实安装操作放在第四节。
+
+不要求把自己的项目改成示例记事本，也不要求更换已有打包插件。文中的 MyApp、my-app、your-name 都是示例名称。
+
+### 1. 所有项目都先准备这几处改动
+
+| 文件或位置 | 需要做什么 | 是否随客户端打包 |
+| --- | --- | --- |
+| 业务 pom.xml | 增加 fx-updater 依赖，配置业务版本过滤 | Maven 用来构建项目 |
+| src/main/resources/fx-updater.properties | 配置当前应用身份、版本和更新来源 | 是 |
+| 已有 Application 类 | 主界面和数据初始化成功后 init，退出时 close | 是 |
+| 已有按钮、菜单或 Controller | 将手动检查动作绑定到 checkUpdate | 是 |
+| 业务根目录 release-draft.properties | 发布时填写新版本、notes 和各平台的包 | 否，只在发布端使用 |
+
+**框架依赖：** 放进现有 dependencies，保留原有 JavaFX 依赖。
 
 ```xml
 <dependency>
     <groupId>io.github.lxwise</groupId>
     <artifactId>fx-updater</artifactId>
-    <version>2.0.1</version>
+    <version>3.0.0-SNAPSHOT</version>
 </dependency>
 ```
 
-### 第二步：创建配置文件
+**业务版本：** 例如自己的 POM 顶部 version 是 2.0.0，下面客户端的当前版本就应是 2.0.0。框架依赖 3.0.0-SNAPSHOT 和业务版本是两回事。
 
-在项目 `src/main/resources/` 目录下创建 `app.properties`：
-
-```properties
-# 仅需2项必填配置即可启用自动更新
-app.update.version = 1.0.0
-app.update.configUrl = http://your-server.com/app-update-config.json
-```
-
-### 第三步：一行代码启用更新
-
-```java
-@Override
-public void start(Stage primaryStage) {
-    // ... 初始化你的应用 ...
-
-    // 一行代码检查更新
-    try {
-        UpdateConfig.fromApplication(YourApp.class).checkUpdate();
-    } catch (IOException e) {
-        e.printStackTrace();
-    }
-}
-```
-
-### 第四步：部署服务端配置文件
-
-在服务器上部署 `app-update-config.json`（简化格式）：
-
-```json
-{
-  "name": "你的应用名称",
-  "version": "2.0.0",
-  "changelog": "版本 2.0.0 更新内容：\n- 新功能A\n- 修复问题B",
-  "platforms": {
-    "win_x64": { "url": "http://your-server.com/YourApp-2.0.0.exe", "size": 52428800 },
-    "mac":     { "url": "http://your-server.com/YourApp-2.0.0.dmg", "size": 61865984 },
-    "linux":   { "url": "http://your-server.com/YourApp-2.0.0.deb", "size": 48234496 }
-  }
-}
-```
-
-完成！当用户运行版本 1.0.0 的应用时，会自动检测到 2.0.0 更新并弹出更新提示。
-
----
-
-## 安装和使用
-
-### 1. 依赖安装
-
-您可以使用 Maven [下载](https://repo1.maven.org/maven2/io/github/lxwise/fx-updater/)或安装：
-
-- Maven:
+**资源过滤：** 合并到现有 build/resources，不要整体覆盖 POM，也不要创建重复的 build 节点。
 
 ```xml
-<dependency>
-    <groupId>io.github.lxwise</groupId>
-    <artifactId>fx-updater</artifactId>
-    <version>2.0.1</version>
-</dependency>
+<resources>
+    <resource>
+        <directory>src/main/resources</directory>
+        <filtering>false</filtering>
+        <excludes><exclude>fx-updater.properties</exclude></excludes>
+    </resource>
+    <resource>
+        <directory>src/main/resources</directory>
+        <filtering>true</filtering>
+        <includes><include>fx-updater.properties</include></includes>
+    </resource>
+</resources>
 ```
 
-- Gradle:
+它只把配置里的业务版本占位符替换掉，其他图片等资源不做文本过滤。已有类似规则时整合即可。不使用过滤时，app.version 直接填真实版本，并在每次发布时同步修改。
 
-```Groovy
-dependencies {
-    implementation group: 'io.github.lxwise', name: 'fx-updater', version: '2.0.1'
-}
-```
-
-### 2. 代码使用
-
-1.通过主程序自动加载
-
-```java
-FXUpdater updater = new FXUpdater(App.class);
-updater.checkAppUpdate();
-```
-
-2.自定义配置文件加载
-
-```java
-FXUpdater updater = new FXUpdater(
-    "http://localhost:8080/updater/updateConfig.json",  // configUrl
-    "1.0.0",                                           // version
-    1,                                                  // releaseId
-    1,                                                  // licenseVersion
-    null                                                // themeCssUrl（不使用自定义主题）
-);
-//默认不带回调函数和自动关闭
-updater.checkAppUpdate();
-//带回调函数和不带自动关闭
-updater.checkAppUpdate(() -> {
-    System.out.println("更新提示关闭或完成后执行回调");
-});
-//带回调函数和带自动关闭
-updater.checkAppUpdate(() -> {
-    System.out.println("窗口关闭，执行自动回调");
-}, 5);
-```
-
-### 3. 配置版本文件
-
-#### 3.1 当前应用信息文件（app.properties）
-
-此文件放在项目的 `src/main/resources/` 根目录下，FXUpdater 会自动读取。
-
-**必填配置（仅 2 项）：**
-
-| 配置项 | 类型 | 说明 | 示例 |
-|--------|------|------|------|
-| `app.update.version` | String | 当前应用版本号（SemVer 格式） | `1.0.0` |
-| `app.update.configUrl` | String | 服务端更新配置文件的 URL 地址 | `http://server/update.json` |
-
-**可选配置（有智能默认值）：**
-
-| 配置项 | 类型 | 默认值 | 说明 |
-|--------|------|--------|------|
-| `app.update.releaseId` | Integer | 从 version 自动推导 | 内部版本数值 ID |
-| `app.update.licenseVersion` | Integer | `1` | 许可证版本号 |
-
-**完整示例：**
+**客户端配置：** 从 [GitHub 模板](examples/github/fx-updater.properties) 复制到业务 src/main/resources 根目录，改成自己的信息：
 
 ```properties
-# === 必填 ===
-app.update.version = 1.0.0
-app.update.configUrl = http://your-server.com/app-update-config.json
-
-# === 可选（通常不需要填写） ===
-# app.update.releaseId = 1000000
-# app.update.licenseVersion = 1
+app.id=my-app
+app.version=${project.version}
+update.source=github:your-name/my-app
+app.package=app-image
+update.automatic=true
+update.locale=zh-CN
+update.allowHttp=false
 ```
 
-**releaseId 自动推导规则：**
+| 参数 | 需要替换为什么 |
+| --- | --- |
+| app.id | 自己软件的稳定身份；可以和仓库名、Java 类名不同，但客户端与发布草稿必须一致 |
+| app.version | 保留占位符，由 Maven 写入当前业务版本；不填框架版本 |
+| update.source | 自己业务软件的公开 GitHub 仓库，不填 fx-updater 框架仓库 |
+| app.package | 本例是完整镜像 ZIP；已安装 MSI、EXE 等类型应使用对应类型 |
+| update.automatic | 是否启动后自动检查；false 不影响手动检查 |
+| update.locale | 中文 zh-CN 或英文 en，也可以省略跟随系统 |
+| update.allowHttp | GitHub 使用 HTTPS，保持 false |
 
-当未配置 `app.update.releaseId` 时，会通过 `VersionUtil.toReleaseId(version)` 自动计算：
+这份配置只描述当前程序，不在这里写新版 notes。你的仓库将来需要在最新稳定 Release 的附件里提供 update.properties。
 
-```
-公式：major × 1,000,000 + minor × 1,000 + patch
+### 2. 示例 A：直接用 Java 代码创建窗口的项目
 
-示例：
-  "1.0.0"   → 1,000,000
-  "2.1.3"   → 2,001,003
-  "1.5.20"  → 1,005,020
-  "10.2.1"  → 10,002,001
-```
+适用于记事本、小工具、监控面板等，在 Application.start 中直接创建场景。把下面三个位置的调用合并进自己的 Application：
 
-#### 3.2 版本配置文件（app-update-config.json）
+```java
+import com.lxwise.updater.FXUpdater;
+import com.lxwise.updater.UpdateConfig;
+import javafx.application.Application;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.layout.VBox;
+import javafx.stage.Stage;
+import java.io.IOException;
 
-此文件部署在你的服务器上，FXUpdater 通过 `configUrl` 下载此文件判断是否有新版本。FXUpdater 支持 **两种 JSON 格式**，自动检测格式类型。
+public class MyApplication extends Application {
+    private FXUpdater updater;
 
-**格式一：简化格式（推荐）**
+    @Override
+    public void start(Stage stage) throws IOException {
+        UpdateConfig config = UpdateConfig.load(MyApplication.class);
+        Button checkButton = new Button("检查更新");
+        checkButton.setOnAction(event -> FXUpdater.checkUpdate());
 
-适用于大多数单版本发布场景，配置最少、最易维护：
+        // 实际项目继续使用自己的业务界面。
+        stage.setScene(new Scene(new VBox(checkButton), 640, 420));
+        stage.setTitle("MyApp " + config.version);
+        stage.show();
 
-```json
-{
-  "name": "Your App Name",
-  "version": "2.0.0",
-  "changelog": "版本 2.0.0 更新内容：\n- 新增功能A\n- 修复问题B\n- 性能优化",
-  "icon": "http://your-server.com/app-icon.png",
-  "downloadUrl": "https://your-website.com/download",
-  "platforms": {
-    "win_x64": {
-      "url": "http://your-server.com/YourApp-2.0.0.exe",
-      "size": 52428800,
-      "sha256": "a1b2c3d4e5f6..."
-    },
-    "mac": {
-      "url": "http://your-server.com/YourApp-2.0.0.dmg",
-      "size": 61865984
-    },
-    "linux": {
-      "url": "http://your-server.com/YourApp-2.0.0.deb",
-      "size": 48234496
+        // 数据和主窗口初始化成功后，在 FX 线程注册一次。
+        updater = FXUpdater.init(config, null);
     }
-  }
-}
-```
 
-**简化格式字段说明：**
-
-| 字段 | 必填 | 类型 | 说明 |
-|------|------|------|------|
-| `name` | 否 | String | 应用名称，显示在更新弹窗标题栏 |
-| `version` | **是** | String | 新版本号（SemVer 格式） |
-| `changelog` | 否 | String | 更新日志文本（支持 `\n` 换行），或 URL 地址 |
-| `icon` | 否 | String | 应用图标 URL |
-| `downloadUrl` | 否 | String | 官方下载页 URL（下载失败时的手动下载备选） |
-| `licenseVersion` | 否 | Integer | 许可证版本号，默认 `1` |
-| `platforms` | **是** | Object | 各平台安装包信息映射 |
-
-**platforms 子对象字段说明：**
-
-| 字段 | 必填 | 类型 | 说明 |
-|------|------|------|------|
-| `url` | **是** | String | 安装包下载 URL |
-| `size` | 否 | Long | 文件大小（字节），用于进度条显示 |
-| `sha256` | 否 | String | SHA-256 校验和，用于文件完整性验证 |
-
-**平台标识 (platforms 的 key)：**
-
-| 平台标识 | 说明 | 对应安装格式 |
-|----------|------|-------------|
-| `win_x64` | Windows 64 位 | `.exe` `.msi` `.zip` |
-| `win_x86` | Windows 32 位 | `.exe` `.msi` `.zip` |
-| `mac` | macOS | `.dmg` `.pkg` |
-| `linux` | Linux | `.deb` `.rpm` `.tar.gz` |
-| `other` | 通用平台（任何系统均匹配） | 任意格式 |
-
-**格式二：经典格式**
-
-适用于需要同时发布多个版本（如不同许可证版本）的复杂场景：
-
-```json
-{
-  "name": "Your App Name",
-  "changelog": "http://your-server.com/changelog.html",
-  "icon": "http://your-server.com/app-icon.png",
-  "licenses": "http://your-server.com/license.html",
-  "releases": [
-    {
-      "id": 2000000,
-      "version": "2.0.0",
-      "licenseVersion": 1,
-      "releaseDate": "2025-01-15",
-      "officialDownloadAddress": "https://your-website.com/download",
-      "installationFileInfo": [
-        {
-          "downloadLink": "http://your-server.com/YourApp-2.0.0.exe",
-          "fileSize": 52428800,
-          "platform": "win_x64",
-          "checksum": "a1b2c3d4e5f6..."
-        },
-        {
-          "downloadLink": "http://your-server.com/YourApp-2.0.0.dmg",
-          "fileSize": 61865984,
-          "platform": "mac"
-        },
-        {
-          "downloadLink": "http://your-server.com/YourApp-2.0.0.deb",
-          "fileSize": 48234496,
-          "platform": "linux"
-        }
-      ]
-    }
-  ]
-}
-```
-
-**经典格式参数说明：**
-
-- `name`: 应用名称。
-- `licenses`: 许可证,可为空。
-- `changelog`: 更新日志。
-- `icon`: 应用图标,可为空,为空时使用默认应用图标。
-- `releases`: 发布信息。
-    - `id` 版本id,用于确定是否有更新的版本。
-    - `version` 当前应用程序版本。
-    - `releaseDate` 发布日期,必须使用标准格式。
-    - `licenseVersion` 许可证的版本。
-    - `officialDownloadAddress` 手动下载地址/官网地址。用于自动下载失败后的兜底下载。
-    - `installationFileInfo` 安装文件信息,一个发布版本中可包含多个平台的安装文件。
-        - `downloadLink` 安装文件下载地址
-        - `fileSize` 文件大小,字节为单位
-        - `platform` 安装包对应的平台支持:mac、win_x64、win_x86、linux、other。
-
-**自动检测规则：**
-- JSON 中含有 `"releases"` 数组 → 经典格式
-- JSON 中含有 `"version"` + `"platforms"` → 简化格式
-- 两者都不满足 → 抛出 `IllegalArgumentException`
-
-#### 3.3 更新日志文件
-
-版本更新时伴随着改动说明，新建一个`changelog.txt`文件。
-
-```txt
-更新日志
-
-版本 2.0.0 (2025-01-07)
-- 新增对 macOS 平台的支持。
-- 提升性能并修复了一些小问题。
-- 更新用户界面，提升易用性。
-
-版本 1.0.0 (2024-01-07)
-- 发布 UpdateTest-FX 应用程序的初始版本。
-- 支持 Windows 平台。
-```
-
-#### 3.4 许可证文件
-
-这里的许可证即我们常见的,如`Apache 2.0`、`MIT`、`GPL`等。这里给的许可证模板是基于 MIT 许可证模板,文件名通常使用 `LICENSE` 或 `LICENSE.txt`。
-
-```plaintext
-MIT License
-
-Copyright (c) 2024 [Your Name or Company Name]
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
-
-**说明：**
-1. **文件名**: `LICENSE` 是开源项目的标准命名，也可以使用 `LICENSE.txt`。
-2. **版权年份**: 替换为当前年份（如 2024）。
-3. **版权人**: 替换为你的名字或公司名称。
-4. **许可证类型**: 以上内容为 MIT 许可证，如果需要其他许可证（如 Apache 2.0、GPL），可以使用对应的模板。
-
-#### 3.5 Nginx 文件服务器配置
-
-新加一个`server`模块,并在`http`模块中新加全局缓存配置：
-
-```shell
-	# 全局缓存区域
-	proxy_cache_path /var/cache/nginx levels=1:2 keys_zone=download_cache:10m inactive=1d max_size=1g;	
-
-	server {
-    listen 81;
-    server_name localhost;
-
-    # 下载目录
-	location /downloads/ {
-	#如果使用其他目录请改为 alias /opt/myapp/app_updates/;
-		root /var/www/app_updates/;
-		autoindex on;
-		add_header Cache-Control "public, max-age=31536000, immutable";
-		add_header Last-Modified $date_gmt;
-		add_header ETag $binary_remote_addr;
-		expires 1h;
-		if_modified_since exact;
-
-		# Nginx 缓存
-		proxy_cache download_cache;
-		proxy_cache_valid 200 1h;
-		proxy_cache_use_stale error timeout updating;
-		add_header X-Cache-Status $upstream_cache_status;
-
-		# 默认添加 Content-Disposition
-		add_header Content-Disposition "attachment";
-
-		# 取消 changelog 文件的下载行为
-		location ~ /downloads/changelog(\.html|\.txt)?$ {
-			add_header Content-Disposition ""; # 清空 attachment
-			add_header Content-Type "text/html"; # 或 "text/plain" 根据文件类型设置
-		}
-	}
-
-    # 最新版本快捷路径
-    location /latest/ {
-        root /var/www/app_updates/;
-        autoindex off;
-        add_header Content-Disposition "attachment";
+    @Override
+    public void stop() {
+        // 保留业务原来的保存数据、停止任务、关闭连接池等逻辑。
+        if (updater != null) updater.close();
     }
 }
 ```
 
----
+MyApplication 换成自己的类名。已有 Launcher 继续作为打包入口，不需要改成框架的类。init 可以抛 IOException，纳入已有启动错误处理。完整可打包的项目参考 [quick-start](examples/quick-start/)，不必把它整个复制进自己的项目。
 
-## 核心 API 详解
+### 3. 示例 B：FXML + Controller 的项目
 
-### FXUpdater 类
+适用于库存管理、数据库管理、办公客户端等已有 FXML 的项目。依赖和客户端配置与示例 A 相同，更新器仍由 Application 管理，不由每个 Controller 各建一份。
 
-**包名**：`com.lxwise.updater.service.FXUpdater`
-
-FXUpdater 是整个更新库的核心入口类，负责协调更新检查、下载和安装流程。
-
-#### 构造函数
-
-| 构造函数 | 说明 |
-|----------|------|
-| `FXUpdater(Class<?> application)` | 自动读取 `/app.properties` 和 `/theme.css` 创建实例 |
-| `FXUpdater(String configUrl, String version, Integer releaseId, Integer licenseVersion, String themeCssUrl)` | 手动指定所有参数创建实例 |
-| `FXUpdater(Properties properties, String cssUrl)` | 从 Properties 对象创建实例 |
-| `FXUpdater(UpdateConfig config)` | 通过 UpdateConfig Builder 创建实例（**包级私有**，由 `UpdateConfig.build()` 内部调用） |
-
-#### 公共方法
-
-| 方法 | 返回值 | 说明 |
-|------|--------|------|
-| `checkAppUpdate()` | void | 开始检查更新，无回调、不自动关闭 |
-| `checkAppUpdate(Runnable callback)` | void | 带回调的更新检查 |
-| `checkAppUpdate(int autoCloseSeconds)` | void | 带自动关闭时间的更新检查 |
-| `checkAppUpdate(Runnable callback, int autoCloseSeconds)` | void | **完整版**：带回调 + 自动关闭时间 |
-
-#### Getter 方法
-
-| 方法 | 返回值 | 说明 |
-|------|--------|------|
-| `getUpdateConfigUrl()` | String | 获取更新配置 URL |
-| `getVersion()` | String | 获取当前版本号 |
-| `getReleaseId()` | Integer | 获取内部版本 ID |
-| `getLicenseVersion()` | int | 获取许可证版本 |
-| `getThemeCssUrl()` | String | 获取主题 CSS URL |
-| `getUpdateMode()` | UpdateMode | 获取更新模式 |
-| `isAutoRestart()` | boolean | 是否自动重启 |
-
----
-
-### UpdateConfig 类（Builder 模式）
-
-**包名**：`com.lxwise.updater.service.UpdateConfig`
-
-UpdateConfig 提供流式 API（Builder 模式）简化配置过程，是推荐的使用方式。
-
-#### 静态工厂方法
-
-| 方法 | 说明 |
-|------|------|
-| `UpdateConfig.builder()` | 创建空白 Builder，需手动设置所有参数 |
-| `UpdateConfig.fromApplication(Class<?>)` | 从应用类加载 `/app.properties` 和 `/theme.css` |
-| `UpdateConfig.fromProperties(Properties)` | 从 Properties 对象加载配置 |
-
-#### Builder 链式方法
-
-| 方法 | 参数类型 | 默认值 | 说明 |
-|------|----------|--------|------|
-| `.configUrl(String)` | String | **必填** | 服务端更新配置 URL |
-| `.version(String)` | String | **必填** | 当前应用版本号 |
-| `.releaseId(Integer)` | Integer | 自动推导 | 内部版本 ID（可选） |
-| `.licenseVersion(Integer)` | Integer | `1` | 许可证版本号（可选） |
-| `.themeCss(String)` | String | `null` | 主题 CSS 文件 URL |
-| `.updateMode(UpdateMode)` | UpdateMode | `INTERACTIVE` | 更新模式 |
-| `.autoCloseSeconds(int)` | int | `-1`（不关闭） | 弹窗自动关闭时间（秒） |
-| `.autoRestart(boolean)` | boolean | `false` | 更新后是否自动重启 |
-| `.callback(Runnable)` | Runnable | `null` | 更新完成/关闭后的回调 |
-| `.connectTimeout(int)` | int | `15000` | HTTP 连接超时（毫秒） |
-| `.readTimeout(int)` | int | `30000` | HTTP 读取超时（毫秒） |
-| `.maxRetries(int)` | int | `3` | 下载失败最大重试次数 |
-| `.checksumVerification(boolean)` | boolean | `true` | 是否启用文件校验 |
-
-#### 终端方法
-
-| 方法 | 返回值 | 说明 |
-|------|--------|------|
-| `.build()` | FXUpdater | 构建 FXUpdater 实例（需后续手动调用 `checkAppUpdate`） |
-| `.checkUpdate()` | void | **一步到位**：构建实例并立即执行更新检查 |
-
----
-
-### UpdateMode 枚举
-
-**包名**：`com.lxwise.updater.service.UpdateMode`
-
-| 枚举值 | 说明 | 用户交互 |
-|--------|------|----------|
-| `INTERACTIVE` | 交互式更新（**默认**）：弹出对话框，用户手动选择是否更新 | 弹窗 |
-| `SILENT` | 静默更新：后台自动下载并安装，不弹出任何 UI | 无 |
-| `BACKGROUND_DOWNLOAD` | 后台下载：后台自动下载，下载完成后弹出安装提示 | 下载完弹窗 |
-| `CHECK_ONLY` | 仅检查：仅检查是否有更新，通过回调通知结果 | 无 |
-
----
-
-## 使用示例
-
-### 一行式极简调用（推荐）
+**Application 中：** 保留原加载界面代码，在主窗口成功显示后初始化。
 
 ```java
-import com.lxwise.updater.service.UpdateConfig;
+// 类字段：private FXUpdater updater;
 
-@Override
-public void start(Stage primaryStage) {
-    // ... 初始化你的应用界面 ...
+FXMLLoader loader = new FXMLLoader(getClass().getResource("/view/main.fxml"));
+Parent root = loader.load();
+stage.setScene(new Scene(root));
+stage.show();
+updater = FXUpdater.init(MyApplication.class);
 
-    // 一行代码完成更新检查（自动读取 /app.properties 和 /theme.css）
-    try {
-        UpdateConfig.fromApplication(YourApp.class).checkUpdate();
-    } catch (IOException e) {
-        // 配置文件读取失败，可忽略或记录日志
-        e.printStackTrace();
+// 在已有 stop 中：if (updater != null) updater.close();
+```
+
+这里的 /view/main.fxml 换成自己的资源路径，MyApplication 换成实际 Application 类；FXMLLoader/Parent/Scene 使用项目现有 JavaFX 导入。
+
+**FXML 中：** 已有检查更新按钮时，仅修改事件绑定，不必新增另一个按钮。例如在自己的布局内：
+
+```xml
+<Button text="检查更新" onAction="#onCheckUpdate" />
+```
+
+**该 FXML 对应的 Controller 中：**
+
+```java
+import com.lxwise.updater.FXUpdater;
+import javafx.fxml.FXML;
+
+public class MainController {
+    @FXML
+    private void onCheckUpdate() {
+        FXUpdater.checkUpdate();
     }
 }
 ```
 
-### 经典构造方式
+沿用自己已有 Controller 类和 fx:controller 声明；如果原来用代码绑定事件，直接把其处理方法改为 checkUpdate 即可。不要在 Controller.initialize 中立即检查，此时 Application 可能还没完成 init；检查动作在用户点击后触发。
 
-#### 方式 A：通过应用主类自动加载
+使用 Spring 或其他依赖注入加载 Controller 的项目也遵循这个位置关系：容器和业务界面成功启动后，在 FX 线程 init，按钮转发动作，退出时保留原容器关闭逻辑。
+
+### 4. 示例 C：已有“自动检查更新”设置的项目
+
+适用于有设置页的管理工具、常驻软件。先把客户端的 update.automatic 设为 false，避免框架检查和业务检查重复触发。
 
 ```java
-import com.lxwise.updater.service.FXUpdater;
-
-// 自动读取 /app.properties 和 /theme.css
-FXUpdater updater = new FXUpdater(YourApp.class);
-
-// 无回调
-updater.checkAppUpdate();
-
-// 带回调
-updater.checkAppUpdate(() -> {
-    System.out.println("更新检查完成或弹窗已关闭");
-});
-
-// 带回调 + 自动关闭（5秒后自动关闭弹窗）
-updater.checkAppUpdate(() -> {
-    System.out.println("弹窗已关闭");
-}, 5);
-
-// 仅自动关闭，无回调
-updater.checkAppUpdate(10);
+updater = FXUpdater.init(MyApplication.class);
+if (settings.isAutoUpdateEnabled()) {
+    updater.check(false);
+}
+checkMenuItem.setOnAction(event -> FXUpdater.checkUpdate());
 ```
 
-#### 方式 B：手动指定所有参数
+settings 和 checkMenuItem 分别换成自己已有的设置对象、菜单。保留 Application.stop 的资源释放。
+
+- 自动开关开启：启动后后台检查，无更新或网络失败时不弹窗。
+- 自动开关关闭：不做启动检查，手动菜单仍能使用。
+- 无论开关状态如何都调用 init，否则手动入口和新版健康回执都不能工作。
+
+### 5. 示例 D：已有统一配置体系，或需要保存业务状态的项目
+
+不方便新增客户端 Properties 的项目，可以用 Builder 提供同样的信息；每项的意义不变。下面的 currentVersion、saveSession 都由业务已有代码提供：
 
 ```java
-FXUpdater updater = new FXUpdater(
-    "http://your-server.com/update.json",  // configUrl
-    "1.0.0",                                // version
-    1000000,                                // releaseId
-    1,                                      // licenseVersion
-    null                                    // themeCssUrl（不使用自定义主题）
-);
-updater.checkAppUpdate();
-```
-
-### Builder 高级配置
-
-```java
-import com.lxwise.updater.service.UpdateConfig;
-import com.lxwise.updater.service.UpdateMode;
-
-// 从配置文件加载 + 自定义选项
-UpdateConfig.fromApplication(YourApp.class)
-    .updateMode(UpdateMode.INTERACTIVE)    // 交互式
-    .autoCloseSeconds(8)                   // 8秒自动关闭
-    .autoRestart(true)                     // 安装后自动重启
-    .connectTimeout(10000)                 // 连接超时 10 秒
-    .readTimeout(60000)                    // 读取超时 60 秒
-    .maxRetries(5)                         // 最多重试 5 次
-    .callback(() -> {
-        System.out.println("更新流程结束");
-    })
-    .checkUpdate();
-```
-
-### 四种更新模式示例
-
-#### 交互式更新（默认）
-
-```java
-UpdateConfig.fromApplication(YourApp.class)
-    .updateMode(UpdateMode.INTERACTIVE)
-    .checkUpdate();
-```
-
-弹出更新提示对话框，显示版本信息和更新日志。用户可选择「立即更新」、「稍后提醒」或「忽略此版本」。
-
-#### 静默更新
-
-```java
-UpdateConfig.fromApplication(YourApp.class)
-    .updateMode(UpdateMode.SILENT)
-    .autoRestart(true)
-    .maxRetries(5)
-    .callback(() -> System.out.println("静默更新完成"))
-    .checkUpdate();
-```
-
-后台自动下载并安装，全程无 UI 提示。适用于企业内部应用的强制更新场景。
-
-#### 后台下载
-
-```java
-UpdateConfig.fromApplication(YourApp.class)
-    .updateMode(UpdateMode.BACKGROUND_DOWNLOAD)
-    .callback(() -> System.out.println("后台下载完成"))
-    .checkUpdate();
-```
-
-后台静默下载，下载完成后弹出安装提示。如果下载失败，自动回退到交互式模式让用户重试。
-
-#### 仅检查
-
-```java
-UpdateConfig.fromApplication(YourApp.class)
-    .updateMode(UpdateMode.CHECK_ONLY)
-    .callback(() -> {
-        // 有更新可用时触发此回调
-        System.out.println("检测到新版本！");
-        // 可在此处自定义通知逻辑
-    })
-    .checkUpdate();
-```
-
-仅检查是否有新版本，不执行任何下载或安装操作。通过 callback 回调通知检查结果。
-
-### 纯代码手动配置（不读取配置文件）
-
-```java
-// 完全通过代码配置，不依赖 app.properties 文件
-UpdateConfig.builder()
-    .configUrl("http://your-server.com/update.json")
-    .version("1.0.0")
-    // releaseId 可不填，从 version 自动推导为 1000000
-    // licenseVersion 可不填，默认为 1
-    .updateMode(UpdateMode.INTERACTIVE)
-    .connectTimeout(15000)
-    .readTimeout(30000)
-    .maxRetries(3)
-    .callback(() -> System.out.println("更新完成"))
-    .checkUpdate();
-```
-
-### 使用 build() 获取 FXUpdater 实例
-
-```java
-// 如果需要获取 FXUpdater 实例进行更灵活的控制
-FXUpdater updater = UpdateConfig.fromApplication(YourApp.class)
-    .updateMode(UpdateMode.INTERACTIVE)
-    .autoRestart(true)
+UpdateConfig config = UpdateConfig.builder()
+    .appId("my-app")
+    .version(currentVersion)
+    .source("github:your-name/my-app")
+    .automatic(true)
+    .beforeExit(this::saveSession)
     .build();
-
-// 后续可多次调用
-updater.checkAppUpdate();
-updater.checkAppUpdate(() -> { /* 回调 */ });
-updater.checkAppUpdate(() -> { /* 回调 */ }, 10);
+updater = FXUpdater.init(config, null);
 ```
 
----
+currentVersion 必须是实际打包的业务版本，不能一直写死旧值；saveSession 是已有的业务保存方法，在 FX 线程调用，异常会阻止本次安装。它不能代替 stop 里的线程、连接和容器关闭。
 
-## 功能特性详解
+已有 Properties 配置对象时，也可用 UpdateConfig.load(properties)；调用方负责正确读取 UTF-8。配置只选一种来源，避免一份版本写在文件、另一份写死在代码里。
 
-### 四种更新模式
-
-```
-┌─────────────────────────────────────────────────────────┐
-│                    checkAppUpdate()                       │
-│                         │                                 │
-│              ┌──────────┼──────────┐                     │
-│              ▼          ▼          ▼          ▼           │
-│         INTERACTIVE   SILENT  BACKGROUND  CHECK_ONLY     │
-│              │          │      _DOWNLOAD      │           │
-│         弹出更新     后台下载   后台下载     仅检查        │
-│         对话框       +安装      完成后      是否有更新     │
-│              │          │      弹出安装        │           │
-│         用户选择     无UI提示   提示框      回调通知       │
-│         是否更新        │          │           │           │
-│              │          │          │           │           │
-│         下载+安装   下载+安装   用户确认    结束           │
-│                                  安装                     │
-└─────────────────────────────────────────────────────────┘
-```
-
-| 模式 | 下载过程 | 安装过程 | UI 交互 | 适用场景 |
-|------|----------|----------|---------|---------|
-| INTERACTIVE | 用户确认后开始 | 显示进度条 | 完整 UI | 普通桌面应用 |
-| SILENT | 自动后台下载 | 自动静默安装 | 无 | 企业强制更新 |
-| BACKGROUND_DOWNLOAD | 自动后台下载 | 下载完弹窗确认 | 部分 UI | 非打扰式体验 |
-| CHECK_ONLY | 不下载 | 不安装 | 无 | 自定义更新 UI |
-
-### 语义化版本比较
-
-FXUpdater 2.0 引入了 `VersionUtil` 工具类，支持标准 SemVer 语义版本比较，**消除了对 releaseId 数值的强依赖**。
-
-**支持的版本号格式：**
-
-```
-1.0.0          标准三段式
-2.1            两段式（patch 默认为 0）
-3              单段式（minor 和 patch 默认为 0）
-v1.0.0         带 v 前缀
-V2.1.3         带 V 前缀
-1.0.0-beta1    带预发布标签
-1.0.0-alpha    带预发布标签
-1.0.0-rc.1     带预发布标签
-```
-
-**比较规则：**
-
-1. 按 `major.minor.patch` 逐段比较数值大小
-2. 数值部分相同时比较预发布标签：
-   - 有预发布标签 < 无预发布标签（`1.0.0-beta` < `1.0.0`）
-   - 两个都有预发布标签时按字典序比较（`alpha` < `beta`）
-3. 当无法进行语义比较时，自动回退到 `releaseId` 数值比较
-
-### 断点续传与重试机制
-
-#### 断点续传
-
-下载过程中如果中断（网络断开、应用关闭等），下次下载时会自动检测已下载的临时文件：
-
-1. 如果已下载文件大小与目标一致 → 直接使用，跳过下载
-2. 如果部分下载且服务器支持 `Accept-Ranges: bytes` → 从断点恢复下载
-3. 否则 → 删除旧文件，从头开始下载
-
-#### 重试机制
-
-下载失败时自动重试，采用递增延迟策略：
-
-```
-第 1 次重试：等待 2 秒
-第 2 次重试：等待 4 秒
-第 3 次重试：等待 6 秒
-...
-```
-
-通过 `maxRetries()` 配置最大重试次数（默认 3 次）。
-
-### 跨平台支持
-
-FXUpdater 自动检测运行平台，匹配对应的安装包：
-
-| 操作系统 | 自动匹配平台 | 支持安装格式 |
-|----------|-------------|-------------|
-| Windows 64 位 | `win_x64` | `.exe` `.msi` `.zip` |
-| Windows 32 位 | `win_x86` | `.exe` `.msi` `.zip` |
-| macOS | `mac` | `.dmg` `.pkg` |
-| Linux | `linux` | `.deb` `.rpm` `.tar.gz` `.zip` |
-
-特殊平台标识 `other` 可匹配任何操作系统。
-
-#### 各格式安装行为
-
-| 格式 | 安装方式 | 静默模式支持 |
-|------|---------|-------------|
-| `.exe` | `cmd /c start` 或 `/S` 静默参数 | 是 |
-| `.msi` | `msiexec /i` 或 `/quiet` 静默参数 | 是 |
-| `.dmg` | 内置 shell 脚本挂载安装 | 否 |
-| `.pkg` | `sudo installer -pkg` | 否 |
-| `.deb` | `sudo dpkg -i` | 否 |
-| `.rpm` | `sudo rpm -i` | 否 |
-| `.tar.gz` | `tar -xzf` 解压到 `user.home` | 否 |
-| `.zip` | PowerShell `Expand-Archive` / `unzip` | 否 |
-
-### 自动重启功能
-
-通过 `AppRestartUtil.restartApplication()` 实现跨平台应用重启：
+不使用 jpackage 的项目还需明确正式目录和入口：
 
 ```java
-UpdateConfig.fromApplication(YourApp.class)
-    .autoRestart(true)  // 启用自动重启
-    .checkUpdate();
+.root(Path.of("D:/Apps/MyApp"))
+.executable(Path.of("D:/Apps/MyApp/MyApp.exe"))
 ```
 
-重启原理：
-1. 获取当前 JVM 的 `java.home` 路径
-2. 收集当前 JVM 启动参数（通过 `RuntimeMXBean`）
-3. 检测启动方式（jar 包或 class 方式）
-4. 构建新进程命令并启动
-5. Windows 上优先使用 `javaw.exe`（无控制台窗口）
+Path 需导入 java.nio.file.Path。这只是 Windows 路径示意，要换成实际平台的正式安装位置，不能填 IDE 工程目录。标准 jpackage 布局通常自动识别，不需要写死绝对路径。
 
-手动调用重启：
+### 6. 不同项目的安装类型和外观如何选择
+
+| 项目现状或需求 | 接入时怎么配置 |
+| --- | --- |
+| 完整可运行目录，包括启动器、应用 JAR 和运行时 | app.package=app-image，发布完整 ZIP |
+| 已由 Windows MSI/EXE 安装 | app.package=msi/exe，发布对应安装器并验证其参数 |
+| macOS .app 完整镜像、DMG、PKG | 分别选择 app-image/dmg/pkg，包布局按实际程序填写 |
+| Linux DEB/RPM 安装 | 选择 deb/rpm，保留系统包管理器的升级关系 |
+| 只想改品牌颜色 | 复制 [品牌 CSS](examples/theme/updater-brand.css)，用 stylesheet 加载资源 URL |
+| 想把更新进度嵌入自己的设置页 | 实现 [UpdateView 示例](examples/java/CustomUpdateView.java)，将其传给 init |
+
+“app.id=my-app”不要求启动器一定也叫 my-app.exe。app.id 是身份，root/entry 是真实打包布局，两者不能混为一谈。具体类型模板在 [native](examples/native/)，详细参数在第六节。
+
+### 7. 给自己的项目准备 GitHub 发布草稿
+
+客户端接好后，在业务根目录新增 release-draft.properties。它不放入 resources，也不随客户端打包。下面用 MyApp 的 2.1.0 作为即将发布的新版本：
+
+```properties
+app.id=my-app
+version=2.1.0
+tag=v2.1.0
+notes=MyApp 2.1.0\n\n• 新增功能\n• 优化体验\n• 修复已知问题
+mandatory=false
+
+windows-x64.app-image.file=my-app-2.1.0-windows-x64.zip
+windows-x64.app-image.root=MyApp
+windows-x64.app-image.entry=MyApp.exe
+
+macos-arm64.app-image.file=my-app-2.1.0-macos-arm64.zip
+macos-arm64.app-image.root=MyApp.app
+macos-arm64.app-image.entry=Contents/MacOS/MyApp
+
+linux-x64.app-image.file=my-app-2.1.0-linux-x64.zip
+linux-x64.app-image.root=MyApp
+linux-x64.app-image.entry=bin/MyApp
+```
+
+| 草稿内容 | 自己项目应该改什么 |
+| --- | --- |
+| app.id | 与客户端完全一致 |
+| version/tag | 本次要发布的真实版本及 GitHub 标签 |
+| notes | 本次更新说明，用 \n 换行；只维护这一份 |
+| file | 各平台将要上传的实际包名，不是 GitHub 的源码 ZIP |
+| root | ZIP 内真实应用根目录，可能带 .app，不是硬盘安装路径 |
+| entry | 相对于 root 的真实启动器，不重复写 root 前缀 |
+| 平台条目 | 只保留本次确实构建并发布的平台，其他整组删除 |
+
+例如只发 Windows 就删除上面的 macOS/Linux 两组。Intel 和 ARM 需分别构建；其他格式参考 [完整发布模板](examples/release-draft.properties)。size/sha256 由发布工具计算，不在草稿里编造数字。
+
+框架的 manifest 工具不会自行替换发布草稿的占位符；草稿直接写本次目标版本，或由你自己的流水线在生成前明确替换。
+
+### 8. 第一次发布与以后发布新版，各改哪些地方
+
+假设当前业务是 2.0.0：首次发一个已经接入框架的 2.0.0 供用户安装；之后发布 2.1.0 才能验证从 2.0.0 自动升级。
+
+| 项目内容 | 首次发布接入版本 2.0.0 | 发布新版 2.1.0 |
+| --- | --- | --- |
+| 业务 POM 顶部 version | 2.0.0 | 改为 2.1.0 |
+| 客户端 app.version | Maven 过滤得到 2.0.0 | 重新打包后得到 2.1.0；手填值则手动改 |
+| 客户端 app.id/source | 自己的稳定身份和业务仓库 | 保持不变 |
+| 框架依赖 | 3.0.0-SNAPSHOT | 保持不变，除非专门升级框架 |
+| 草稿 version/tag | 2.0.0 / v2.0.0 | 改为 2.1.0 / v2.1.0 |
+| 草稿 notes | 首次发布说明 | 本次新增、优化与修复 |
+| 草稿 file | 2.0.0 的真实包名 | 新版真实包名，通常包含 2.1.0 |
+| 草稿 root/entry | 实际布局 | 布局未变则不改，入口相对位置保持稳定 |
+| 发布产物 | 生成首版 ZIP 和 update.properties | 重新生成新版 ZIP、真实大小、摘要和清单 |
+| GitHub Release | 新建 v2.0.0 | 新建 v2.1.0，保留旧版，不覆盖旧包 |
+
+上一小节的草稿展示 2.1.0；如果正在首次发布 2.0.0，请先把其中 version、tag、notes 和文件名改为 2.0.0。不要让发布草稿声称是新版，但包里实际还是旧程序。
+
+GitHub 托管时的发布顺序：
+
+1. 用自己的打包方式生成各系统完整包。
+2. 用框架发布工具根据草稿生成带真实校验字段的 update.properties。
+3. 在客户端配置所指向的仓库中新建对应 tag 的草稿 Release。
+4. 上传全部包与生成清单，启用签名时同时上传 .sig。
+5. 附件齐全后公开为 latest 稳定发布。客户端读取的是清单 notes，不是 GitHub 页面描述。
+6. 从保留的旧版点击检查，验证新版、说明、重启和数据保留。
+
+详细打包和安装操作见第四节，发布工具参数见第七节。业务若仍使用历史更新协议，需要先手动安装这次接入 v3 的版本。
+
+
+## 四、从零演练一次真实升级
+
+本节完整验证：**Windows 旧版 1.0.0 → 本地 Nginx 提供 1.1.0 → 自动关闭、替换、打开新版、保留文字**。其他系统的打包要在对应系统执行。
+
+所有 PowerShell 命令在**同一个终端窗口中按顺序执行**，变量会贯穿后续步骤。第一次使用全新的演练目录，不覆盖自己的正式安装。
+
+### 第 1 步：准备工具和框架 JAR
+
+需要完整 JDK（含 java/javac/jpackage）、Maven、Nginx。下面的 JDK/Nginx 路径要改成自己的：
+
+```powershell
+$env:JAVA_HOME='D:/develop/jdk-25'
+$env:PATH="$env:JAVA_HOME/bin;$env:PATH"
+java -version
+mvn -version
+jpackage --version
+```
+
+打开本框架仓库根目录，在终端执行：
+
+```powershell
+$sdk=(Get-Location).Path
+mvn install
+$tool=Join-Path $sdk 'target/fx-updater-3.0.0-SNAPSHOT.jar'
+```
+
+预期 BUILD SUCCESS，且 tool 路径存在。install 只安装到本地 Maven，不上传 Central。3.0.0 未公开发布时先执行本步骤；正式发布后，业务项目可以直接从 Central 引入。
+
+### 第 2 步：复制完整示例并认识文件
+
+```powershell
+$lab='D:/fx-updater-lab'
+New-Item -ItemType Directory -Force $lab | Out-Null
+Copy-Item -LiteralPath (Join-Path $sdk 'examples/quick-start') -Destination "$lab/desk-notes" -Recurse
+Set-Location "$lab/desk-notes"
+```
+
+这条复制命令在全新 lab 中只执行一次。目录如下：
+
+```text
+desk-notes/
+  pom.xml                          业务版本、依赖、资源过滤、打包插件
+  src/main/java/example/
+    Launcher.java                  普通启动类，打包插件的 mainClass
+    DeskNotes.java                 业务窗口、手动按钮、init、退出保存
+  src/main/resources/
+    fx-updater.properties          当前客户端身份、版本、更新来源
+  release-draft.properties          新版本、notes、Windows 包及 ZIP 布局
+  nginx.conf                       本地静态文件服务器配置
+```
+
+| 文件 | 本例已配置什么 | 接自己的软件时改哪里 |
+| --- | --- | --- |
+| pom.xml | 业务 1.0.0，框架 3.0.0-SNAPSHOT，JavaFX 和打包插件 | 保留业务 POM，只合并依赖和资源规则 |
+| Launcher.java | 启动 DeskNotes Application | 已有入口可继续使用，不必新增 |
+| DeskNotes.java | show 后 init，按钮手动检查，stop 保存文字 | 在已有 Application 对应位置补调用 |
+| fx-updater.properties | desk-notes、localhost:18792、手动检查 | app.id、来源、语言、包类型 |
+| release-draft.properties | 目标 1.1.0，notes 和完整 ZIP | 目标版本、说明、实际包名和 root/entry |
+| nginx.conf | 监听 localhost:18792，提供 html 文件 | Nginx 路径和端口；不覆盖现有主配置 |
+
+本例客户端 app.version=${project.version} 由 Maven 替换。文字保存到用户主目录 .desk-notes/memo.txt，位于安装目录外。
+
+### 第 3 步：打包旧版，复制到独立安装目录
+
+```powershell
+mvn jfx:package
+$images=@(Get-ChildItem target/javafx -Directory | Where-Object { Test-Path (Join-Path $_.FullName 'desk-notes.exe') })
+if ($images.Count -ne 1) { throw '没有找到唯一完整镜像，请检查打包日志' }
+Move-Item -LiteralPath $images[0].FullName -Destination "$lab/initial-build"
+New-Item -ItemType Directory -Force "$lab/installed" | Out-Null
+Copy-Item -LiteralPath "$lab/initial-build" -Destination "$lab/installed/desk-notes" -Recurse
+$installed="$lab/installed/desk-notes"
+```
+
+后面运行 installed 中的旧版。不要运行 target 中的 EXE 再重建同一目录，打包插件会清理构建输出。initial-build 保留第一版原始镜像，后续打包不会影响正在测试的安装。
+
+### 第 4 步：启动独立本地 Nginx 和旧应用
+
+```powershell
+$server="$lab/update-server"
+$nginx='D:/develop/nginx-1.31.1/nginx.exe'
+New-Item -ItemType Directory -Force "$server/html","$server/logs","$server/temp" | Out-Null
+Copy-Item -LiteralPath nginx.conf -Destination "$server/nginx.conf"
+# 暂时提供同版清单，首次点击应显示“已是最新版本”。
+[IO.File]::WriteAllText("$server/html/update.properties", "app.id=desk-notes`nversion=1.0.0`n")
+& $nginx -t -p "$server/" -c nginx.conf
+```
+
+确认最后显示配置检查成功，并确认 18792 没被现有实例占用。再执行：
+
+```powershell
+Start-Process -FilePath $nginx -ArgumentList @('-p',"$server/",'-c','nginx.conf') -WindowStyle Hidden
+Invoke-WebRequest 'http://127.0.0.1:18792/update.properties' -UseBasicParsing
+Start-Process -FilePath "$installed/desk-notes.exe" -WorkingDirectory $installed -WindowStyle Normal
+```
+
+预期：业务窗口显示 **Desk Notes 1.0.0**。输入文字，点“检查更新”，看到已是最新版本。关闭更新窗口，保留业务窗口继续运行。
+
+如果改端口，必须同步改 nginx.conf 和客户端来源 URL，并重新打包客户端。测试配置 update.allowHttp=true 仅用于 localhost，正式服务器改 HTTPS 并关闭此开关。
+
+### 第 5 步：准备新版 1.1.0 和更新说明
+
+打开演练项目 pom.xml，**只把项目顶部 version 从 1.0.0 改成 1.1.0**。fx-updater 依赖仍是 3.0.0-SNAPSHOT，打包插件仍保留其版本。
+
+打开根目录 release-draft.properties：
+
+```properties
+app.id=desk-notes
+version=1.1.0
+tag=v1.1.0
+notes=Desk Notes 1.1.0\n\n• 优化编辑体验\n• 改善更新稳定性\n\n升级前输入的文字会保留。
+mandatory=false
+windows-x64.app-image.file=desk-notes-1.1.0-windows-x64.zip
+windows-x64.app-image.root=desk-notes
+windows-x64.app-image.entry=desk-notes.exe
+```
+
+| 参数 | 应该填什么 |
+| --- | --- |
+| app.id | 与旧版客户端相同，不因版本变化而改变 |
+| version | 新版业务版本，必须与新版 POM 相同 |
+| tag | GitHub 真实标签，本地服务器保留也无妨 |
+| notes | 用户看到的纯文本更新说明，\n 表示换行 |
+| file | 将要生成并上传的 ZIP 名称，逐字一致 |
+| root | ZIP 顶层应用目录，本例统一为 desk-notes |
+| entry | 相对于 root 的可执行入口，不带 root 前缀 |
+
+### 第 6 步：打包新版，生成 ZIP 和完整清单
+
+```powershell
+mvn jfx:package
+$newImages=@(Get-ChildItem target/javafx -Directory | Where-Object { Test-Path (Join-Path $_.FullName 'desk-notes.exe') })
+if ($newImages.Count -ne 1) { throw '没有找到唯一的新版镜像' }
+New-Item -ItemType Directory -Force "$lab/release-image" | Out-Null
+Copy-Item -LiteralPath $newImages[0].FullName -Destination "$lab/release-image/desk-notes" -Recurse
+java -jar $tool image "$lab/release-image/desk-notes" desk-notes 1.1.0 "$server/html/desk-notes-1.1.0-windows-x64.zip"
+java -jar $tool manifest release-draft.properties "$server/html" "$server/html/update.properties"
+```
+
+image 压缩的是**整个可运行镜像**，包含启动器、应用 JAR、运行时及资源，并加入身份文件。不能只压 EXE，ZIP 也不能输出在被压缩目录内。
+
+manifest 根据真实包自动填写 size/sha256。服务器现在应有：
+
+```text
+html/
+  desk-notes-1.1.0-windows-x64.zip
+  update.properties
+```
+
+```powershell
+Get-Content -Encoding UTF8 "$server/html/update.properties"
+```
+
+应看到 version=1.1.0、notes、正确的包名，以及自动生成的 size/sha256。不是把草稿直接复制为清单。
+
+### 第 7 步：在旧窗口完成升级并验收
+
+1. 回到仍运行的 1.0.0 窗口，点“检查更新”。
+2. 确认显示 1.1.0 和草稿里的 notes，再点下载。
+3. 下载准备完成后点“安装并重启”。
+4. 等旧窗口退出，新窗口自动打开，确认版本是 1.1.0。
+5. 确认原来输入的文字仍存在。
+6. 等几秒，检查 installed 下旧的 .previous-* 备份被清理。
+7. 在用户主目录 .fx-updater/desk-notes/install-* 查看 install.log、installed 和 cleaned。
+
+结束后只停止本演练的 Nginx：
+
+```powershell
+& $nginx -p "$server/" -c nginx.conf -s quit
+```
+
+重复演练使用新的 lab 目录，或先保存数据/日志再自行重置。不要覆盖运行中的应用，不要按进程名关闭所有 Nginx。
+
+## 五、更多接入案例
+
+### 案例 A：公开 GitHub Releases
+
+复制 [GitHub 客户端模板](examples/github/fx-updater.properties) 和 [GitHub 发布草稿](examples/github/release-draft.properties)。需要改：
+
+1. 客户端 app.id、当前版本、update.source=github:账号/应用仓库。
+2. 草稿 app.id、目标 version、真实 tag、notes。
+3. 各 file 改实际附件名，ZIP root/entry 改实际目录布局。
+4. 未发布的平台条目整组删除；保留的每个 file 都必须有真实资源。
+
+顺序：各系统独立打包 → 生成 ZIP → 所有包集中到 assets → manifest 生成清单 → 创建对应 tag 的草稿 Release → 上传所有包和 update.properties → 确认齐全后公开为稳定发布。
+
+tag=v1.1.0 时，包名绑定到 /releases/download/v1.1.0/文件名，避免下载中 latest 变化。默认方式面向公开稳定发布，私有附件和预发布渠道不能直接套用。
+
+模板中的 aevorineon/desk-notes 是占位地址，要替换，不表示已有可用发布。更新说明写在 Properties 的 notes；GitHub 页面需要同一说明时，从生成清单读取 notes，无须再维护一份说明文件。
+
+### 案例 B：自有 HTTPS 服务器或 CDN
+
+使用 [服务器模板](examples/server/fx-updater.properties)：
+
+```properties
+app.id=your-app
+app.version=${project.version}
+update.source=https://你的域名/your-app/stable/update.properties
+update.allowHttp=false
+```
+
+修改 app.id、来源域名，保证客户端当前版本正确。服务端只需托管静态文件，不需要业务接口。先上传包，最后发布清单。清单及签名不长期缓存，带版本的包可以长期缓存。
+
+包在独立 CDN 时：先按本地文件名生成摘要，再把生成清单的 .file 改为该包完整 HTTPS URI，最后签名和上传。大小与摘要必须对应同一文件，签名后不要再改内容。
+
+### 案例 C：自动检查由业务设置控制
+
+客户端先配置 update.automatic=false，然后：
 
 ```java
-import com.lxwise.updater.utils.AppRestartUtil;
-
-AppRestartUtil.restartApplication(YourApp.class);
+updater = FXUpdater.init(YourApplication.class);
+if (settings.isAutoUpdateEnabled()) {
+    updater.check(false); // 无新版或网络失败时不弹窗
+}
+checkButton.setOnAction(event -> FXUpdater.checkUpdate());
 ```
 
-### 日志记录
+settings 是你已有的设置对象。关闭自动检查时仍要 init，否则手动检查和健康回执都失效。手动检查不受该设置约束，会展示最新版本或错误。
 
-FXUpdater 使用 `UpdateLogger` 统一管理日志输出：
+### 案例 D：Windows MSI / EXE
+
+分别参考 [MSI](examples/native/windows-msi.properties) 和 [EXE](examples/native/windows-exe.properties)。原生安装版明确声明已有安装来源：
+
+```properties
+app.package=msi
+```
+
+发布草稿对应 windows-x64.msi.file，size/sha256 由工具填写。MSI 默认 /passive /norestart，升级关系、安装位置、产品代码和数据迁移由业务打包器配置。
+
+EXE 没有通用静默参数。下面仅以 NSIS 为例，不能直接套到其他安装器：
+
+```properties
+app.package=exe
+installer.args.count=1
+installer.args.0=/S
+```
+
+每项是一个完整参数，不用逗号拆分。安装器若启动后台进程就立即退出，需要配置它支持的同步等待参数。3010/1641 记录为需要系统重启，不误报新版已启动。
+
+### 案例 E：macOS 与 Linux
+
+| 方式 | app.package | 资源前缀示例 | 布局或环境 |
+| --- | --- | --- | --- |
+| macOS 完整 ZIP | app-image | macos-arm64.app-image | root 为完整 .app，entry 通常 Contents/MacOS/程序名 |
+| macOS DMG | dmg | macos-arm64.dmg | 唯一顶层 .app，目标目录须用户可写，系统目录用 PKG |
+| macOS PKG | pkg | macos-x64.pkg | 系统授权后执行 installer，事务由系统管理 |
+| Linux 完整 ZIP | app-image | linux-x64.app-image | 完整镜像，entry 通常 bin/程序名 |
+| Debian | deb | linux-x64.deb | pkexec、polkit 授权代理和 dpkg |
+| RPM | rpm | linux-x64.rpm | pkexec、polkit 授权代理和 rpm |
+
+从 [native 模板](examples/native/) 选一份复制成客户端 fx-updater.properties，修改身份、版本、来源，再准备对应发布包。Intel/ARM 需分别打包，框架按 JVM 架构选包，未知架构不猜成 x64。
+
+app-image 是完整目录 ZIP，**不是 Linux 单文件 AppImage**。macOS 签名前先 metadata，签名/公证后再 image，用户数据放在 .app 外。macOS/Linux 原生安装仍需对应系统实机验收。
+
+### 案例 F：语言、品牌 CSS 与完全自定义界面
+
+下面的小案例提供一套配套文件，可以合并进已有 JavaFX 项目。默认显示绿色品牌更新窗口；也可以切换到自己实现的更新布局。框架依赖和资源过滤仍按第三节配置，不增加其他依赖。
+
+#### 1. 文件分别放在哪里
+
+```text
+你的业务项目/
+  src/main/java/example/
+    BrandedApplication.java       示例业务窗口、读取配置、加载 CSS、初始化更新器
+    CustomUpdateView.java         自定义更新布局，示例 Application 切换模式时使用
+  src/main/resources/
+    fx-updater.properties         当前业务版本、来源、语言和示例模式开关
+    themes/
+      updater-brand.css           品牌颜色；默认窗口和自定义窗口共用
+```
+
+复制对应源码：[Application](examples/java/BrandedApplication.java)、[CustomUpdateView](examples/java/CustomUpdateView.java)、[客户端配置](examples/theme/fx-updater.properties)、[CSS](examples/theme/updater-brand.css)。Java 类当前包名是 example，放进自己的包时同步修改包名和引用。
+
+如果已有 Application，不需要更换整个业务窗口，把读取配置、加载 CSS 和 init 的部分合并进去即可。这里只改默认窗口颜色时，自己的业务代码也可以直接使用 `FXUpdater.init(config, null)`，不用复制 CustomUpdateView；本例同时展示两种方式，因此包含它。
+
+#### 2. 客户端配置：语言、版本和两种界面模式
+
+放进 src/main/resources/fx-updater.properties：
+
+```properties
+app.id=desk-notes
+app.version=${project.version}
+update.source=github:your-name/desk-notes
+update.automatic=false
+update.allowHttp=false
+update.locale=zh-CN
+example.customView=false
+```
+
+| 配置 | 你需要怎么改 |
+| --- | --- |
+| app.id | 换成自己的稳定应用身份，与发布草稿一致 |
+| app.version | 使用第三节的 Maven 过滤；不启用过滤就手填当前真实版本 |
+| update.source | 换成自己的业务仓库，真实检查才会访问；样式预览不访问网络 |
+| update.automatic | 示例为 false，避免打开示例就联网；业务可按需求开启 |
+| update.locale | 默认窗口中文 zh-CN、英文 en；修改后重新运行 |
+| example.customView | false 使用默认窗口加 CSS；true 使用 CustomUpdateView 布局 |
+
+example.customView **是这个示例 Application 自己读取的开关，不是框架通用配置项**。CustomUpdateView 是中文界面模板，要做多语言时在自己的实现中替换文案；update.locale 直接控制的是框架默认窗口。
+
+#### 3. Application：加载 classpath CSS，并管理更新器
+
+源码如下，导入与生命周期已包含：
 
 ```java
-import com.lxwise.updater.utils.UpdateLogger;
-import java.util.logging.*;
+package example;
 
-// 日志会自动初始化，也可以手动配置
+import com.lxwise.updater.DefaultUpdateView;
+import com.lxwise.updater.FXUpdater;
+import com.lxwise.updater.UpdateConfig;
+import com.lxwise.updater.UpdateView;
+import java.io.*;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.Properties;
+import javafx.application.Application;
+import javafx.geometry.Insets;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.layout.VBox;
+import javafx.stage.Stage;
 
-// 设置日志级别
-UpdateLogger.setLevel(Level.FINE);  // 开启 DEBUG 级别
+/** 品牌主题小例子：配置、Application 和 CSS 配套，支持默认界面或自定义界面。 */
+public final class BrandedApplication extends Application {
+  private FXUpdater updater;
 
-// 添加文件日志处理器
-FileHandler fileHandler = new FileHandler("fxupdater.log", true);
-fileHandler.setFormatter(new SimpleFormatter());
-UpdateLogger.addHandler(fileHandler);
-```
+  /** 读取业务配置并将 classpath CSS 转为实际 URL，JAR 内资源也可加载。 */
+  @Override
+  public void start(Stage stage) throws IOException {
+    Properties properties = new Properties();
+    try (InputStream in = getClass().getResourceAsStream("/fx-updater.properties")) {
+      if (in == null) throw new FileNotFoundException("缺少 resources/fx-updater.properties");
+      properties.load(new InputStreamReader(in, StandardCharsets.UTF_8));
+    }
+    URL css = getClass().getResource("/themes/updater-brand.css");
+    if (css == null) throw new FileNotFoundException("缺少 resources/themes/updater-brand.css");
+    properties.setProperty("update.css", css.toExternalForm());
+    UpdateConfig config = UpdateConfig.load(properties);
+    boolean custom = Boolean.parseBoolean(properties.getProperty("example.customView", "false"));
 
-**日志输出格式：**
+    Button check = new Button("检查更新（真实请求）");
+    check.setOnAction(event -> FXUpdater.checkUpdate());
+    Button preview = new Button("预览更新窗口（不联网）");
+    // 独立预览窗口只显示“已是最新版本”状态，不影响真实检查、下载或安装事务。
+    preview.setOnAction(event -> createView(config, custom).upToDate());
+    VBox root = new VBox(16, new Label("Desk Notes " + config.version), check, preview);
+    root.setPadding(new Insets(24));
+    root.getStyleClass().add("brand-example");
+    Scene scene = new Scene(root, 440, 230);
+    scene.getStylesheets().add(css.toExternalForm());
+    stage.setTitle("品牌更新窗口示例");
+    stage.setScene(scene);
+    stage.show();
+    updater = FXUpdater.init(config, createView(config, custom));
+  }
 
-```
-[2025-01-15 14:30:25.123] [INFO] [FX-Updater] Starting update check (mode: INTERACTIVE, configUrl: http://...)
-[2025-01-15 14:30:26.456] [INFO] [FX-Updater] Fetching update config from: http://...
-[2025-01-15 14:30:27.789] [INFO] [FX-Updater] Parsed simplified format config: My App (version: 2.0.0)
-[2025-01-15 14:30:28.012] [INFO] [FX-Updater] Update found: version 2.0.0 (id: 2000000)
-```
+  /** false 沿用框架窗口并叠加 CSS，true 使用自己的布局并加载相同品牌 CSS。 */
+  private UpdateView createView(UpdateConfig config, boolean custom) {
+    return custom ? new CustomUpdateView(config.css) : new DefaultUpdateView(config);
+  }
 
-**日志级别：**
-
-| 方法 | 对应 java.util.logging 级别 | 说明 |
-|------|---------------------------|------|
-| `UpdateLogger.debug()` | `FINE` | 调试信息 |
-| `UpdateLogger.info()` | `INFO` | 一般信息 |
-| `UpdateLogger.warn()` | `WARNING` | 警告信息 |
-| `UpdateLogger.error()` | `SEVERE` | 错误信息（支持附带 Throwable） |
-
-### 国际化（i18n）
-
-FXUpdater 内置 12 种语言支持，自动根据系统 Locale 选择：
-
-| 语言 | 文件名 |
-|------|--------|
-| 英语（默认） | `updater.properties` |
-| 简体中文 | `updater_zh_CN.properties` |
-| 繁体中文 | `updater_zh_TW.properties` |
-| 日语 | `updater_ja.properties` |
-| 韩语 | `updater_ko.properties` |
-| 法语 | `updater_fr.properties` |
-| 德语 | `updater_de.properties` |
-| 西班牙语 | `updater_es.properties` |
-| 意大利语 | `updater_it.properties` |
-| 葡萄牙语 | `updater_pt.properties` |
-| 俄语 | `updater_ru.properties` |
-| 阿拉伯语 | `updater_ar.properties` |
-
----
-
-## 工具类 API
-
-### VersionUtil 版本比较工具
-
-**包名**：`com.lxwise.updater.utils.VersionUtil`
-
-| 方法 | 返回值 | 说明 |
-|------|--------|------|
-| `compare(String v1, String v2)` | int | 比较两个版本号：正数=v1更大，负数=v2更大，0=相等 |
-| `isNewer(String currentVersion, String newVersion)` | boolean | 判断 newVersion 是否比 currentVersion 更新 |
-| `toReleaseId(String version)` | int | 从版本号生成数值ID（major×10^6 + minor×10^3 + patch） |
-
-```java
-// 示例
-VersionUtil.compare("2.0.0", "1.5.3");        // > 0
-VersionUtil.compare("1.0.0-beta", "1.0.0");   // < 0
-VersionUtil.compare("v1.0.0", "1.0.0");       // = 0
-
-VersionUtil.isNewer("1.0.0", "2.0.0");        // true
-VersionUtil.isNewer("2.0.0", "1.0.0");        // false
-
-VersionUtil.toReleaseId("2.1.3");             // 2001003
-VersionUtil.toReleaseId("1.0.0");             // 1000000
-```
-
-### HttpUtils HTTP 工具
-
-**包名**：`com.lxwise.updater.utils.HttpUtils`
-
-| 方法 | 说明 |
-|------|------|
-| `openConnection(URL url)` | 使用默认超时打开连接 |
-| `openConnection(URL url, int connectTimeout, int readTimeout)` | 使用自定义超时打开连接 |
-| `openRangeConnection(URL url, long startByte, int connectTimeout, int readTimeout)` | 打开支持断点续传的连接 |
-| `supportsResume(URLConnection connection)` | 检查服务器是否支持断点续传 |
-| `executeWithRetry(RetryAction<T> action, int maxRetries)` | 带重试的执行操作 |
-| `executeWithRetry(RetryAction<T> action)` | 使用默认重试次数（3次） |
-| `calculateSHA256(InputStream inputStream)` | 计算 SHA-256 校验和 |
-| `verifyChecksum(String expected, String actual)` | 验证校验和是否匹配 |
-| `disconnect(URLConnection connection)` | 安全关闭连接 |
-
-**RetryAction 函数式接口：**
-
-```java
-@FunctionalInterface
-public interface RetryAction<T> {
-    T execute(int attempt) throws Exception;
+  /** 在已有业务应用中，还需保留原来的数据保存、连接池及线程退出逻辑。 */
+  @Override
+  public void stop() {
+    if (updater != null) updater.close();
+  }
 }
 ```
 
-```java
-// 使用示例
-String result = HttpUtils.executeWithRetry(attempt -> {
-    System.out.println("第 " + attempt + " 次尝试");
-    URLConnection conn = HttpUtils.openConnection(new URL("http://example.com/data"));
-    // ... 处理连接 ...
-    return "success";
-}, 5); // 最多重试 5 次
-```
+CSS 使用 getResource 转换成 URL，因此开发环境和打进业务 JAR 后都能加载，不需要写电脑上的绝对路径。代码将此 URL 填到 update.css 后再构建配置，其他身份、版本、语言仍来自 Properties。
 
-### UpdateLogger 日志工具
+已有独立 Launcher 时，由它调用 `Application.launch(BrandedApplication.class, args)`；已有自己的 Application 时直接合并逻辑，保留原入口。stop 中仍要保留自己的业务保存、线程和连接释放。
 
-**包名**：`com.lxwise.updater.utils.UpdateLogger`
+#### 4. CSS：默认窗口叠加品牌色，自定义窗口复用同样类名
 
-| 方法 | 说明 |
-|------|------|
-| `init()` | 初始化日志系统（首次调用自动初始化，通常不需手动调用） |
-| `addHandler(Handler handler)` | 添加自定义日志处理器（如 FileHandler） |
-| `setLevel(Level level)` | 设置全局日志级别 |
-| `debug(String message)` | 输出 DEBUG 日志 |
-| `debug(String format, Object... args)` | 输出格式化 DEBUG 日志 |
-| `info(String message)` | 输出 INFO 日志 |
-| `info(String format, Object... args)` | 输出格式化 INFO 日志 |
-| `warn(String message)` | 输出 WARNING 日志 |
-| `warn(String format, Object... args)` | 输出格式化 WARNING 日志 |
-| `error(String message)` | 输出 ERROR 日志 |
-| `error(String message, Throwable throwable)` | 输出 ERROR 日志（附带异常堆栈） |
-| `error(String format, Object... args)` | 输出格式化 ERROR 日志 |
-
-### AppRestartUtil 应用重启工具
-
-**包名**：`com.lxwise.updater.utils.AppRestartUtil`
-
-| 方法 | 说明 |
-|------|------|
-| `restartApplication(Class<?> appMainClass)` | 重启当前 Java 应用，自动检测 jar/class 启动方式 |
-| `getCurrentPID()` | 获取当前进程 PID（Java 9+ ProcessHandle 或 RuntimeMXBean 回退） |
-
-### GuiUtils GUI 工具
-
-**包名**：`com.lxwise.updater.gui.GuiUtils`
-
-| 方法 | 说明 |
-|------|------|
-| `setStageIcon(ReleaseInfoModel release, Stage stage)` | 设置窗口图标（自动回退到默认图标） |
-| `setupCloseConfirmation(Stage stage, ResourceBundle i18nBundle, Runnable onConfirmClose)` | 设置窗口关闭确认对话框 |
-| `buildStageTitle(ReleaseInfoModel release, ResourceBundle i18nBundle)` | 构建窗口标题 |
-| `formatFileSize(double fileSizeInBytes)` | 字节数格式化为人类可读格式（如 `15.3 MB`） |
-
----
-
-## 数据模型
-
-### AppInfoModel
-
-应用信息模型，对应服务端 JSON 配置的顶层结构。
-
-| 字段 | 类型 | 说明 |
-|------|------|------|
-| `name` | String | 应用名称 |
-| `changelog` | String | 更新日志（文本或 URL） |
-| `licenses` | String | 许可证信息 |
-| `icon` | String | 应用图标 URL |
-| `releases` | List\<ReleaseInfoModel\> | 发布版本列表 |
-
-### ReleaseInfoModel
-
-发布版本信息模型。
-
-| 字段 | 类型 | 说明 |
-|------|------|------|
-| `id` | Integer | 版本数值 ID |
-| `version` | String | 版本号字符串 |
-| `licenseVersion` | Integer | 许可证版本号 |
-| `releaseDate` | Date | 发布日期 |
-| `officialDownloadAddress` | String | 官方下载地址/官网地址 |
-| `installationFileInfo` | List\<InstallationFileInfoModel\> | 安装包信息列表 |
-| `appInfo` | AppInfoModel | 反向引用父级应用信息 |
-
-### InstallationFileInfoModel
-
-安装文件信息模型。
-
-| 字段 | 类型 | 说明 |
-|------|------|------|
-| `downloadLink` | String | 安装包下载 URL |
-| `fileSize` | Long | 文件大小（字节） |
-| `platform` | String | 平台标识（`win_x64`/`mac`/`linux` 等） |
-| `checksum` | String | SHA-256 校验和 |
-
-### EPlatformModel 枚举
-
-| 枚举值 | 平台标识字符串 | 说明 |
-|--------|--------------|------|
-| `win_x64` | `"win_x64"` | Windows 64 位 |
-| `win_x86` | `"win_x86"` | Windows 32 位 |
-| `mac` | `"mac"` | macOS |
-| `linux` | `"linux"` | Linux |
-| `other` | `"other"` | 通用平台 |
-
----
-
-## 自定义 UI
-
-新建一个`theme.css`的css文件并放在资源目录下和`app-update-config`文件同级。创建`FXUpdater`时程序会自动加载样式文件,这个样式文件只针对于当前更新程序,对您的应用程序不会造成任何影响。
-
-#### 可自定义的 CSS 选择器
+放进 src/main/resources/themes/updater-brand.css：
 
 ```css
-/* FX-Updater 主题样式 */
+/* 复制进宿主 resources/themes，在 Java 中用 getResource(...).toExternalForm() 加载。
+ * 这里只覆盖品牌颜色，其余布局沿用默认窗口，不新增字体/图片依赖。 */
+.fx-updater .update-primary { -fx-background-color: #09816e; -fx-border-color: #09816e; }
+.fx-updater .update-primary:hover { -fx-background-color: #066554; -fx-border-color: #066554; }
+.fx-updater .update-primary:armed { -fx-background-color: #044f43; -fx-border-color: #044f43; }
+.fx-updater .progress-bar > .bar { -fx-background-color: #09816e; }
+.fx-updater .update-percentage { -fx-text-fill: #09816e; }
+.fx-updater .update-symbol { -fx-stroke: #09816e; }
+.fx-updater .update-symbol-surface { -fx-background-color: #e6f5f1; }
 
-/* 主容器布局 */
-.vbox {
-  -fx-spacing: 20px;
-  -fx-padding: 20px;
-  -fx-background-color: -color-bg-default;  /* 可替换为 #ffffff 等固定颜色 */
-}
+/* 预览或无更新时也能看到品牌配色；完全自定义布局复用这些类名。 */
+.fx-updater .update-secondary { -fx-text-fill: #09816e; -fx-border-color: #a6d7cb; }
+.fx-updater .update-secondary:hover { -fx-background-color: #e6f5f1; }
+.fx-updater .custom-notes { -fx-text-fill: #36534b; -fx-control-inner-background: #f4faf8; }
 
-/* 文本标签 */
-.label {
-  -fx-font-family: "Inter";       /* 字体族 */
-  -fx-font-size: 13px;            /* 字号 */
-  -fx-text-fill: -color-fg-muted; /* 文字颜色 */
-}
-
-/* 按钮容器 */
-.hbox {
-  -fx-alignment: center-right;
-  -fx-spacing: 20px;
-}
-
-/* 按钮通用样式 */
-.button {
-  -fx-padding: 5px 20px;
-  -fx-background-radius: 5px;
-  -fx-font-family: "Inter";
-  -fx-font-size: 13px;
-}
-
-/* 忽略此版本按钮 */
-.button-ignore {
-  -fx-background-color: -color-accent-subtle;
-  -fx-text-fill: -color-fg-muted;
-}
-
-/* 取消/稍后提醒按钮 */
-.button-cancel {
-  -fx-background-color: -color-danger-emphasis;
-  -fx-text-fill: white;
-}
-
-/* 立即更新按钮 */
-.button-confirm {
-  -fx-background-color: -color-success-emphasis;
-  -fx-text-fill: white;
-}
-
-/* 滚动条样式 */
-.scroll-bar { -fx-background-color: transparent; }
-.scroll-bar .track { -fx-background-color: #e0e0e0; -fx-background-radius: 4px; }
-.scroll-bar .thumb { -fx-background-color: #c0c0c0; -fx-background-radius: 4px; }
-.scroll-bar .thumb:hover { -fx-background-color: #a0a0a0; }
-.scroll-bar .increment-button,
-.scroll-bar .decrement-button { -fx-opacity: 0; }
+/* 仅示例业务窗口使用，避免把业务样式写进所有 JavaFX 窗口。 */
+.brand-example { -fx-background-color: #f4faf8; -fx-font-size: 14px; }
+.brand-example .button { -fx-background-color: #09816e; -fx-text-fill: white; -fx-padding: 10 18; }
 ```
 
-> **提示**：如果不需要自定义主题，可以不创建 `theme.css` 文件，FXUpdater 将使用 JavaFX 默认样式。
+默认窗口先加载框架基础样式，再加载这份 CSS，所以只需覆盖想改的部分。`.fx-updater` 限制更新窗口的作用范围，`.brand-example` 只用于示例业务窗口，不会给项目所有按钮都改颜色。
 
-通过上面的配置，那么恭喜您，您的软件具备自动更新功能啦。
+#### 5. 想完全替换界面，具体改哪里
 
----
-
-## 向后兼容性说明
-
-FXUpdater 2.0 在重构过程中严格保持了向后兼容性：
-
-### 保留的旧版 API
-
-| 旧版 API | 状态 | 说明 |
-|----------|------|------|
-| `new FXUpdater(Class<?>)` | 完全兼容 | 自动读取 `/app.properties` |
-| `new FXUpdater(String, String, Integer, Integer, String)` | 完全兼容 | 5 参数构造函数 |
-| `new FXUpdater(Properties, String)` | 完全兼容 | Properties 构造函数 |
-| `checkAppUpdate()` | 完全兼容 | 无参版本 |
-| `checkAppUpdate(Runnable)` | 完全兼容 | 带回调版本 |
-| `checkAppUpdate(int)` | 完全兼容 | 带自动关闭版本 |
-| `checkAppUpdate(Runnable, int)` | 完全兼容 | 完整版本 |
-
-### 配置文件兼容性
-
-| 配置格式 | 状态 | 说明 |
-|----------|------|------|
-| 4 项 `app.properties`（含 releaseId、licenseVersion） | 完全兼容 | 可选项有则读取 |
-| 2 项 `app.properties`（仅 version、configUrl） | 新增支持 | releaseId 自动推导 |
-| 经典 JSON 格式（含 releases 数组） | 完全兼容 | 自动检测 |
-| 简化 JSON 格式（version + platforms） | 新增支持 | 自动检测 |
-
-### 升级指南
-
-**从 1.x 升级到 2.0：**
-
-1. **无需修改任何现有代码** — 所有旧版构造函数和方法签名完全保留
-2. **无需修改任何配置文件** — 旧版 4 项配置和经典 JSON 格式继续支持
-3. **可选简化配置** — 如果想简化，可删除 `app.properties` 中的 `releaseId` 和 `licenseVersion`
-4. **可选使用新 API** — 推荐使用 `UpdateConfig.fromApplication().checkUpdate()` 新写法
-
----
-
-## 错误处理与异常说明
-
-### 异常类型
-
-| 异常 | 抛出位置 | 原因 | 处理建议 |
-|------|---------|------|---------|
-| `IOException` | `FXUpdater(Class<?>)`、`UpdateConfig.fromApplication()` | `/app.properties` 文件不存在或读取失败 | 检查配置文件是否在 classpath 根目录 |
-| `IllegalStateException` | `UpdateConfig.build()` | `configUrl` 或 `version` 未设置 | 确保必填参数已设置 |
-| `IllegalArgumentException` | `AcquireUpdateConfigService` | JSON 格式无效（缺少必要字段） | 检查服务端 JSON 配置 |
-| `NoUpdateException` | `CheckUpdateService` | 当前已是最新版本，无可用更新 | 正常情况，不需要处理 |
-| `IllegalArgumentException` | `InstallFileDownloadService` | 当前平台无对应安装包 | 在 JSON 配置中添加当前平台的安装包信息 |
-| `IllegalArgumentException` | `ExecuteInstallerService` | 不支持的安装包格式 | 使用支持的格式（exe/msi/dmg/pkg/deb/rpm/tar.gz/zip） |
-
-### 错误处理最佳实践
+把配置中的 example.customView 改为 true。Application 会选择：
 
 ```java
-// 方式1：使用 try-catch 捕获配置错误
-try {
-    UpdateConfig.fromApplication(YourApp.class)
-        .callback(() -> {
-            // 即使更新失败或无更新，callback 也会被调用
-            System.out.println("更新流程结束");
-        })
-        .checkUpdate();
-} catch (IOException e) {
-    // 配置文件读取失败，记录日志但不影响应用正常运行
-    System.err.println("Update check skipped: " + e.getMessage());
-}
-
-// 方式2：更新检查失败时的回调处理
-// FXUpdater 内部已处理所有异常，通过回调通知结果
-// 即使网络不可用或服务器宕机，callback 也会被安全调用
+new CustomUpdateView(config.css)
 ```
 
-### 内部异常处理机制
+自定义类的构造方法把 root 加入 `.fx-updater`，标题和按钮使用 `.update-title`、`.update-primary`、`.update-secondary` 等类名，并依次加载基础 CSS 和同一份品牌 CSS。之后你可以自由修改它的布局、说明区域、按钮位置，继续把下载、取消、安装动作交回框架。
 
-FXUpdater 对所有异步操作都内置了完善的异常处理：
+自定义布局仍需要处理框架传入的状态和动作：
 
-- **配置获取失败** → 调用 callback，记录错误日志
-- **版本检查失败/无更新** → 调用 callback，记录 info 日志
-- **下载失败** → 自动重试 N 次，全部失败后调用 callback
-- **安装失败** → SILENT 模式调用 callback；交互模式在 UI 中显示错误信息
-- **后台下载失败** → 自动回退到交互式模式让用户手动重试
+| 回调 | 自己的界面负责什么 |
+| --- | --- |
+| checking(cancel) | 展示检查状态，关闭时转发取消动作 |
+| available(release, download, later) | 显示版本与 notes，绑定下载/稍后，遵守 mandatory |
+| progress(fraction, cancel) | 展示 0–1 进度，允许取消时转发动作 |
+| ready(release, install) | 用户确认后安装，点击后防止重复触发 |
+| upToDate / error | 展示结果或错误，允许继续使用业务应用 |
 
----
-
-## 最佳实践建议
-
-### 1. 推荐的调用时机
+如果不需要模式开关，业务中直接选一种即可：
 
 ```java
-@Override
-public void start(Stage primaryStage) {
-    // 先展示应用主界面
-    primaryStage.show();
+// 默认界面，config.css 叠加在默认样式之后。
+updater = FXUpdater.init(config, null);
 
-    // 应用启动后异步检查更新（不阻塞用户操作）
-    try {
-        UpdateConfig.fromApplication(YourApp.class).checkUpdate();
-    } catch (IOException e) {
-        // 更新检查失败不应影响应用正常使用
-    }
-}
+// 或者使用自己的界面；不要把两行同时执行。
+updater = FXUpdater.init(config, new CustomUpdateView(config.css));
 ```
 
-### 2. 推荐的配置方案
+#### 6. 怎么确认案例生效
 
-**app.properties（客户端）：**
+1. 确认配置和 CSS 都复制到了 resources 中，业务版本已过滤为实际数字。
+2. 启动后点“预览更新窗口（不联网）”，查看“已是最新版本”状态的绿色图标/按钮。预览只展示样式，不代表已检查服务器，也不执行下载或安装。
+3. 默认模式将 update.locale 改为 en，重新运行并预览，确认默认窗口使用英文。
+4. 将 example.customView 改为 true，重新运行并预览，确认使用自己的布局，品牌颜色仍生效。
+5. 配好真实仓库与发布清单后，再点“检查更新（真实请求）”验证联网流程。只换样式不会生成新版或发布包。
+
+所有 UpdateView 回调和 beforeExit 都在 FX 线程；不要在界面代码中自行同步下载或执行安装器。必须更新、取消、安装前防重复操作等状态可参考 CustomUpdateView 完整源码。
+
+### 案例 G：非 jpackage 项目
+
+依赖、配置来源和 init 相同，再明确正式安装位置：
+
 ```properties
-# 仅需 2 项必填
-app.update.version = 1.0.0
-app.update.configUrl = http://your-server.com/update.json
+app.root=D:/Apps/YourApp
+app.executable=D:/Apps/YourApp/YourApp.exe
+app.package=app-image
 ```
 
-**app-update-config.json（服务端，使用简化格式）：**
-```json
-{
-  "name": "Your App",
-  "version": "2.0.0",
-  "changelog": "- 新功能A\n- 修复问题B",
-  "platforms": {
-    "win_x64": { "url": "http://server/App-2.0.0.exe", "size": 52428800 },
-    "mac":     { "url": "http://server/App-2.0.0.dmg", "size": 61865984 }
-  }
-}
+入口必须在根目录内，新旧入口相对位置保持一致。缓存与安装目录互不包含。ZIP 仍需完整可运行镜像，带正确身份文件；已有快捷方式依赖的入口不能每版变化。
+
+## 六、配置参数逐项说明
+
+### 客户端 fx-updater.properties
+
+| 参数 | 默认或要求 | 你应该怎样改 |
+| --- | --- | --- |
+| app.id | 必填 | 稳定身份，仅字母数字、点、下划线、短横线 |
+| app.version | 必填 | 当前业务 SemVer，建议 Maven 过滤，不填框架版本 |
+| update.source | 必填 | HTTPS 清单 URL 或 github:owner/repo |
+| app.package | 自动识别 | 原生安装版明确类型，便携版 app-image |
+| app.root/app.executable | 标准 jpackage 自动识别 | 非标准布局指定绝对路径 |
+| update.automatic | true | false 仅关闭启动检查，仍需 init |
+| update.locale | 系统语言 | zh-CN 或 en |
+| update.css | 无 | JavaFX CSS URL；classpath 资源用 Builder 转 URL |
+| update.allowHttp | false | 仅本地 Nginx 开启 |
+| update.cache | 用户主目录/.fx-updater/appId | 与安装目录互不包含 |
+| update.publicKey | 无 | 真实 Base64 RSA 公钥内容，不是文件路径 |
+| update.preserve | data,config,logs | app-image 从旧目录复制的相对路径，空值不复制 |
+| update.startupTimeoutSeconds | 120 | 新版健康确认秒数，5–600 |
+| installer.args.count | 0 | 附加安装参数数目，0–100 |
+| installer.args.0 等 | 按 count 指定 | 每项一个完整参数，不自行添加外围引号 |
+
+UTF-8 编码。Windows 路径推荐 /；反斜线必须写成 `\\`。`${project.version}` 是 Maven 过滤占位符，框架本身不会替换。
+
+安装来源优先级：显式 app.package → 安装目录 fx-install.properties 的 type → Linux 包归属查询 → app-image。Windows/macOS 不能仅凭系统名可靠推断最初的安装器。
+
+### 发布草稿 release-draft.properties
+
+| 参数 | 填什么 |
+| --- | --- |
+| app.id | 与客户端一致 |
+| version | 目标业务 SemVer，比旧版高，与新版 POM 一致 |
+| tag | GitHub 真实 tag，省略默认为 v加版本 |
+| notes | 一份共享纯文本说明，\n 换行 |
+| mandatory | true 禁止默认窗口稍后，默认 false |
+| minimumVersion | 可选，低于此版本的客户端必须升级 |
+| 平台.类型.file | 草稿填 assets 内文件名，最终清单可使用 HTTPS URI |
+| 平台.类型.root | ZIP 内应用根目录，不是硬盘安装目录 |
+| 平台.类型.entry | 相对于 root 的入口，不包含 root 前缀 |
+| 平台.类型.size/sha256 | 工具计算真实值，不手填示例数字 |
+
+完整字段参考 [多平台草稿](examples/release-draft.properties)，覆盖七种格式。未发布的条目整组删除，否则 manifest 因资源缺失失败。客户端、镜像身份、发布草稿的应用 ID 和相关版本必须一致。
+
+## 七、发布工具与签名
+
+同一个框架 JAR 也是发布工具，无需启动 JavaFX。已经从 Central 引入的业务可复制工具：
+
+```powershell
+mvn dependency:copy -Dartifact=io.github.lxwise:fx-updater:3.0.0-SNAPSHOT -DoutputDirectory=target/update-tools
+$tool='target/update-tools/fx-updater-3.0.0-SNAPSHOT.jar'
 ```
 
-### 3. 版本号管理建议
+| 命令 | 参数顺序 | 何时执行 |
+| --- | --- | --- |
+| metadata | 镜像目录 app.id 目标版本 | 写身份，平台签名前 |
+| image | 镜像目录 app.id 目标版本 输出ZIP | 压缩完整镜像，保存执行权限和内部相对链接 |
+| manifest | 草稿 assets目录 输出清单 | 根据所有真实包计算大小和摘要 |
+| keys | 密钥目录 | 首次生成，后续复用同一密钥 |
+| sign | 生成清单 私钥文件 | 所有清单修改完成后最后执行 |
 
-- 使用标准 SemVer 格式：`MAJOR.MINOR.PATCH`
-- 发布新版本时只需更新 `app.properties` 中的 `version` 和服务端 JSON
-- 不需要手动维护 `releaseId`，由 VersionUtil 自动推导
-- 客户端 version 小于服务端 version 时自动触发更新
-
-### 4. 服务端部署建议
-
-- 将 `app-update-config.json` 部署在 CDN 或静态文件服务器上
-- 更新 JSON 文件的 `version` 字段和对应平台的 `url` 即可发布新版本
-- 建议提供 `size` 字段以显示准确的下载进度
-- 建议提供 `sha256` 字段以验证下载文件的完整性
-- 建议提供 `downloadUrl` 作为自动下载失败时的手动下载备选方案
-
-### 5. 日志配置建议
-
-```java
-// 生产环境：仅记录 WARNING 及以上
-UpdateLogger.setLevel(Level.WARNING);
-
-// 开发/调试环境：开启所有日志
-UpdateLogger.setLevel(Level.ALL);
-
-// 输出到文件
-try {
-    FileHandler fh = new FileHandler("fxupdater_%g.log", 10 * 1024 * 1024, 3, true);
-    fh.setFormatter(new SimpleFormatter());
-    UpdateLogger.addHandler(fh);
-} catch (IOException e) {
-    e.printStackTrace();
-}
+```powershell
+New-Item -ItemType Directory -Force release-assets | Out-Null
+java -jar $tool metadata release-image/desk-notes desk-notes 1.1.0
+# 需要平台签名时，在这里执行自己的签名流程。
+java -jar $tool image release-image/desk-notes desk-notes 1.1.0 release-assets/desk-notes-1.1.0-windows-x64.zip
+java -jar $tool manifest release-draft.properties release-assets release-assets/update.properties
+java -jar $tool keys signing-keys
+java -jar $tool sign release-assets/update.properties signing-keys/private.key
 ```
 
-### 6. 不同场景的推荐模式
+image 在缺少身份时也会创建；已有身份必须匹配目标版本，不重写破坏平台签名。每版使用新构建镜像，不复用带旧身份的目录。
 
-| 场景 | 推荐模式 | 配置建议 |
-|------|---------|---------|
-| 普通桌面应用 | `INTERACTIVE` | 默认即可 |
-| 企业内部工具 | `SILENT` | `autoRestart(true)` |
-| 游戏/大型应用 | `BACKGROUND_DOWNLOAD` | `maxRetries(5)` |
-| 自定义 UI | `CHECK_ONLY` | 在 callback 中实现自定义逻辑 |
-| 启动时快速检查 | `INTERACTIVE` | `autoCloseSeconds(10)` |
+将 public.key 的单行 Base64 内容配置到客户端 update.publicKey，服务器同时发布 update.properties.sig。私钥仅保存在发布机器/受保护 Secret，不能进仓库、客户端或公开下载目录。签名后不能再改 notes、包地址或换行格式。
 
----
+未配置公钥时 HTTPS 和摘要仍工作，但不代表发布者数字签名。下载最多三次尝试，支持 Range 和正确缓存复用，响应体连续 60 秒无新数据会超时。摘要、长度、签名或身份不符均拒绝安装。
 
-## 项目结构
+## 八、故障排查与验收
 
-```
-fx-updater/
-├── src/main/java/com/lxwise/updater/
-│   ├── gui/                                # GUI 层
-│   │   ├── UpdaterDialogController.java    # 更新对话框控制器
-│   │   ├── UpdaterProgressController.java  # 下载进度控制器
-│   │   └── GuiUtils.java                  # GUI 公共工具
-│   ├── model/                              # 数据模型
-│   │   ├── AppInfoModel.java              # 应用信息
-│   │   ├── ReleaseInfoModel.java          # 版本发布信息
-│   │   ├── InstallationFileInfoModel.java # 安装包信息
-│   │   └── EPlatformModel.java            # 平台枚举
-│   ├── service/                            # 服务层（核心逻辑）
-│   │   ├── FXUpdater.java                 # ★ 更新器入口
-│   │   ├── UpdateConfig.java              # ★ Builder 配置器
-│   │   ├── UpdateMode.java                # 更新模式枚举
-│   │   ├── AcquireUpdateConfigService.java # 获取远程配置
-│   │   ├── CheckUpdateService.java        # 版本比较检查
-│   │   ├── InstallFileDownloadService.java # 文件下载
-│   │   └── ExecuteInstallerService.java   # 执行安装
-│   └── utils/                              # 工具类
-│       ├── VersionUtil.java               # 语义版本比较
-│       ├── HttpUtils.java                 # HTTP 连接工具
-│       ├── UpdateLogger.java              # 统一日志
-│       ├── AppRestartUtil.java            # 应用重启
-│       ├── InstallationScriptUtil.java    # 安装脚本工具
-│       └── NoUpdateException.java         # 无更新异常
-├── src/main/resources/
-│   ├── com/lxwise/updater/
-│   │   ├── gui/
-│   │   │   ├── UpdaterDialog.fxml         # 更新对话框布局
-│   │   │   └── UpdaterProgress.fxml       # 进度窗口布局
-│   │   ├── i18n/
-│   │   │   ├── updater.properties         # 英语（默认）
-│   │   │   ├── updater_zh_CN.properties   # 简体中文
-│   │   │   └── ... (12种语言)
-│   │   └── utils/
-│   │       └── installdmg.sh              # macOS DMG 安装脚本
-│   └── images/
-│       └── fx-updater-logo.png            # 默认图标
-└── src/test/                               # 测试目录
-    ├── java/com/lxwise/updater/
-    │   ├── SimpleUpdateDemo.java           # Demo1：经典用法
-    │   ├── AdvancedUpdateDemo.java         # Demo2：Builder 高级用法
-    │   ├── SimpleUpdateStart.java          # Demo1 启动入口
-    │   └── AdvancedUpdateStart.java        # Demo2 启动入口
-    └── resources/
-        ├── app.properties                  # 测试配置
-        ├── app-update-config.json          # 测试 JSON
-        └── theme.css                       # 测试主题
+| 现象 | 检查与处理 |
+| --- | --- |
+| Maven 找不到 3.0.0-SNAPSHOT | 配置文首快照仓库；尚未上传时可先 mvn install 使用本地构建 |
+| Invalid SemVer | 看 target/classes/fx-updater.properties；三段版本，不能残留 Maven 占位符 |
+| IDE 检查能用，安装缺路径 | 运行真正打包的启动器，或明确 root/executable |
+| 已是最新版本 | 是否从旧版窗口检查；运行新版不会重复更新 |
+| No matching package | 核对平台、JVM 架构、app.package 和清单对应条目 |
+| ZIP 缺入口/身份错误 | 检查 root/entry，使用 image 工具打完整镜像 |
+| 安装后回滚 | 新版是否使用真实版本、调用 init、业务是否初始化成功；看 install.log/failed |
+| 旧进程未退出 | stop 是否释放非守护线程、托盘、连接池；助手不强杀旧应用 |
+| 备份仍在 | 成功前必须保留；占用文件后续启动重试 |
+| GitHub 无更新 | latest 是否公开稳定版，附件名是否 update.properties；默认 GitHub 清单 404 视为暂无更新 |
+| 摘要错误 | 包是否在生成清单后又变化；重新生成并完整发布 |
+| jpackage 目录已存在 | 关闭该目录程序，保留旧镜像到 target/javafx 以外再构建 |
+| Nginx temp 创建失败 | 前缀下先建立 html/logs/temp，-p 指向这个前缀 |
+
+日志默认在用户主目录 `.fx-updater/<app.id>/install-UUID/install.log`。failed 为失败原因，installed 为健康成功，cleaned 为清理完成，reboot-required 表示系统重启要求。失败现场保留供诊断，不自动删除未知目录。
+
+发布验收：正确新版与说明、取消后继续使用、断点下载、安装前保存、旧进程退出、新版打开、数据保留、成功后清理。必须在实际分发系统/安装器验收，清单选择测试不能替代原生安装实机测试。
+
+1.0/2.0 坐标不变且已发布产物保持可用。v3 入口为 com.lxwise.updater.FXUpdater，旧 service 包接口和 JSON 不二进制兼容。先手动安装迁移到 v3 协议的业务版本，再持续自动发布。
+
+
+## 九、框架维护与 Maven Central 发布
+
+仓库账号已迁移为 **aevorineon**，GitHub/Gitee 链接使用新账号。为了保持既有 Maven 用户兼容，坐标继续使用 **io.github.lxwise:fx-updater**，Java 包名也保持不变。两个 Central namespace 的存在不要求更换已有坐标。
+
+本次发布版本是 **3.0.0-SNAPSHOT**。现有 release profile 使用 publishingServerId=lxwise 读取本机 Maven settings.xml 的发布凭据；这个 server ID 是配置键名，不是当前 GitHub 账号名，不能只因账号更名而单独更改。
+
+```powershell
+# 验证并生成带 GPG 签名的主包、源码包和 Javadoc：
+mvn -Prelease verify '-Dnginx.home=D:/develop/nginx-1.31.1'
+# 确认发布时执行；0.8.0 插件支持直接发布 SNAPSHOT：
+mvn -Prelease deploy '-Dnginx.home=D:/develop/nginx-1.31.1'
 ```
 
----
+SNAPSHOT 上传到文首 Sonatype 快照仓库，需要对应 io.github.lxwise namespace 开启 SNAPSHOTs；它不会作为正式版列入稳定版 Central。将来发布不带后缀的正式版时，autoPublish=false 会保留 Portal 人工确认步骤，已发布正式版本不能覆盖，快照则可以更新。
 
-## 常见问题 FAQ
-
-### Q1：最少需要几个文件才能启用自动更新？
-
-**客户端**：1 个文件 `app.properties`（2 行配置）+ 1 行 Java 代码  
-**服务端**：1 个 JSON 文件 + 安装包文件
-
-### Q2：releaseId 还需要手动维护吗？
-
-不需要。2.0 版本引入语义版本比较后，`releaseId` 可从版本号自动推导（`toReleaseId("2.1.3")` → `2001003`），配置文件中不再需要填写。
-
-### Q3：如何同时支持 Windows 和 macOS？
-
-在 JSON 配置中同时提供两个平台的安装包即可：
-
-```json
-"platforms": {
-  "win_x64": { "url": "http://.../App.exe", "size": 52428800 },
-  "mac":     { "url": "http://.../App.dmg", "size": 61865984 }
-}
-```
-
-FXUpdater 会自动检测运行平台并下载对应安装包。
-
-### Q4：如何自定义更新界面？
-
-有两种方式：
-1. **CSS 主题**：在 `src/main/resources/theme.css` 中自定义样式
-2. **CHECK_ONLY 模式**：使用仅检查模式，在回调中实现完全自定义的更新 UI
-
-### Q5：下载中断后会丢失已下载内容吗？
-
-不会。FXUpdater 支持断点续传，如果服务器支持 `Accept-Ranges`，会自动从断点恢复下载。
-
-### Q6：更新检查失败会影响应用正常运行吗？
-
-不会。FXUpdater 的所有网络操作都是异步执行的，内部对所有异常都做了处理。即使网络不可用、服务器宕机或配置错误，都不会影响应用的正常运行。
-
-### Q7：如何在没有 app.properties 的情况下使用？
-
-使用纯 Builder 方式：
-
-```java
-UpdateConfig.builder()
-    .configUrl("http://your-server.com/update.json")
-    .version("1.0.0")
-    .checkUpdate();
-```
-
-### Q8：changelog 支持什么格式？
-
-`changelog` 字段支持两种方式：
-1. **文本内容**：直接写入更新日志文本，支持 `\n` 换行
-2. **URL 地址**：提供一个 URL，FXUpdater 会异步加载该 URL 的内容并显示
-
-### Q9：如何处理多个许可证版本？
-
-使用经典 JSON 格式，在 `releases` 数组中定义多个版本，每个版本设置不同的 `licenseVersion`：
-
-```json
-{
-  "releases": [
-    { "version": "2.0.0", "licenseVersion": 1, "installationFileInfo": [...] },
-    { "version": "3.0.0", "licenseVersion": 2, "installationFileInfo": [...] }
-  ]
-}
-```
-
-FXUpdater 会根据客户端的 `licenseVersion` 自动匹配对应的最新版本。
-
-### Q10：版本号比较支持预发布标签吗？
-
-支持。`1.0.0-beta` < `1.0.0-rc` < `1.0.0`。预发布版本始终低于同版本号的正式版本。
-
----
-
-最后，我希望我的项目能够为你带来帮助与收获。如果你有任何建议或意见，欢迎随时联系我。让我们一起分享知识，共同成长！
+CoreTest、NginxTest、ViewTest 是有效回归，运行时 JAR 不包含这些测试、演示源码、IDE 状态或第三方库。install.ps1/install.sh 是独立安装所必需的运行时助手，不能作为“测试脚本”删除。macOS/Linux 原生安装仍需对应平台验收。
