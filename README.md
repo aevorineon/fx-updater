@@ -1,7 +1,7 @@
 ## FXUpdater
 
 <p align="center">
-  <a href="https://github.com/lxwise/fx-updater/">
+  <a href="https://github.com/aevorineon/fx-updater/">
     <img src="./doc/fx-updater.png" alt="FXUpdater" ">
   </a>
 </p>
@@ -11,7 +11,7 @@ FXUpdater是一个JavaFX 应用程序的自动更新启动器。提供了一个�
 </p>
 
 <p align="center">
-   <a target="_blank" href="https://github.com/lxwise/fx-updater">
+   <a target="_blank" href="https://github.com/aevorineon/fx-updater">
       <img src="https://img.shields.io/hexpm/l/plug.svg"/>
       <img src="https://img.shields.io/badge/build-maven-green"/>
       <img src="https://img.shields.io/badge/java-9%2B-%23F27E3F"/>
@@ -21,9 +21,21 @@ FXUpdater是一个JavaFX 应用程序的自动更新启动器。提供了一个�
 > **版本**：2.0 | **技术栈**：Java 21 + JavaFX 23.0.1 + Gson 2.10 + Maven  
 > **Maven 坐标**：`io.github.lxwise:fx-updater:2.0.1`
 
-[**中文文档**](https://github.com/lxwise/fx-updater/blob/master/README.md)
+[**中文文档**](https://github.com/aevorineon/fx-updater/blob/master/README.md)
 
-[**English DOC**](https://github.com/lxwise/fx-updater/blob/master/README.en.md)
+[**English DOC**](https://github.com/aevorineon/fx-updater/blob/master/README.en.md)
+
+## 🚀 新版入口：FXUpdater v3
+
+> **建议新项目从 v3 文档开始接入。** 当前开发版为 `io.github.lxwise:fx-updater:3.0.0-SNAPSHOT`，Maven 的 groupId/artifactId 沿用不变。
+>
+> **[👉 GitHub：v3 完整教程与示例](https://github.com/aevorineon/fx-updater/blob/v3/README.md)** ｜ **[👉 Gitee：v3 完整教程与示例](https://gitee.com/aevorineon/fx-updater/blob/v3/README.md)**
+>
+> v3 重写了更新流程，支持多平台发布清单、GitHub Releases 托管、默认中英文窗口、品牌 CSS/自定义界面，以及安装重启、健康回执和成功后清理。
+>
+> **2.x 项目仍可继续使用本分支。** v3 接口与 Properties 协议需要按教程迁移，不要仅替换依赖版本。快照需配置文档中的 Sonatype 快照仓库，正式安装验收请在对应系统完成。
+
+---
 
 ## 目录
 
@@ -73,9 +85,9 @@ FXUpdater是一个JavaFX 应用程序的自动更新启动器。提供了一个�
 
 ## 项目地址
 
-**Gitee 地址：** [https://gitee.com/lxwise/fx-updater](https://gitee.com/lxwise/fx-updater)
+**Gitee 地址：** [https://gitee.com/aevorineon/fx-updater](https://gitee.com/aevorineon/fx-updater)
 
-**Github 地址：** [https://github.com/lxwise/fx-updater](https://github.com/lxwise/fx-updater)
+**Github 地址：** [https://github.com/aevorineon/fx-updater](https://github.com/aevorineon/fx-updater)
 
 ## Star
 
