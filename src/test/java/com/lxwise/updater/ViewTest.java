@@ -139,6 +139,30 @@ class ViewTest {
             });
         done.get(15, TimeUnit.SECONDS);
       }
+      // 后台检查排在维护任务之后；首次手动点击仍必须立即显示窗口，并替换后台检查。
+      CountDownLatch immediateCheck = new CountDownLatch(1);
+      CompletableFuture<FXUpdater> immediateUpdater = new CompletableFuture<>();
+      Platform.runLater(() -> {
+        try {
+          UpdateConfig config = UpdateConfig.builder().appId("first.click.test").version("1.0.0")
+              .source("http://127.0.0.1:1/update.properties").build();
+          UpdateView view = new UpdateView() {
+            public void checking() {}
+            public void checking(Runnable cancel) { immediateCheck.countDown(); cancel.run(); }
+            public void available(Release r, Runnable download, Runnable later) { fail("Cancelled check"); }
+            public void progress(double n, Runnable cancel) { fail("Unexpected download"); }
+            public void ready(Release r, Runnable install) { fail("Unexpected install"); }
+            public void upToDate() { fail("Cancelled check"); }
+            public void error(Throwable error) { fail("Cancelled check"); }
+          };
+          FXUpdater updater = FXUpdater.init(config, view);
+          immediateUpdater.complete(updater);
+          FXUpdater.checkUpdate();
+        } catch (Throwable error) { immediateUpdater.completeExceptionally(error); }
+      });
+      FXUpdater immediate = immediateUpdater.get(5, TimeUnit.SECONDS);
+      try { assertTrue(immediateCheck.await(1, TimeUnit.SECONDS), "First click must not wait for maintenance"); }
+      finally { immediate.close(); }
       // 默认取消动作必须传到调度器，取消前已经排队的错误回调不能再次打开窗口。
       CountDownLatch cancelled = new CountDownLatch(1);
       CountDownLatch downloadStarted = new CountDownLatch(1);
