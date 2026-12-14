@@ -20,6 +20,7 @@ public final class FXUpdater implements AutoCloseable {
   private final ExecutorService worker;
   // 同一时刻只接受一个操作。generation 同时隔离取消/关闭前已经排队的 UI 回调。
   private boolean busy;
+  private boolean checking;
   private volatile boolean closed;
   private volatile long generation;
   private Future<?> task;
@@ -93,10 +94,16 @@ public final class FXUpdater implements AutoCloseable {
    *
    * @param showWhenCurrent true 显示检查结果，false 仅在有新版时提示
    */
-  public void check(boolean showWhenCurrent) {
+  public synchronized void check(boolean showWhenCurrent) {
+    // 手动检查优先替换正在进行的后台检查，不丢弃用户的首次点击。
+    // 下载或安装期间保持当前事务，不允许检查动作打断它。
+    if (busy) {
+      if (!checking || !showWhenCurrent) return;
+      cancel();
+    }
+    checking = true;
     submit(
         token -> {
-          if (showWhenCurrent) ui(token, () -> view.checking(this::cancel));
           Optional<Release> release;
           try {
             release = client.check();
@@ -116,6 +123,8 @@ public final class FXUpdater implements AutoCloseable {
           }
           return showWhenCurrent ? view::upToDate : null;
         });
+    // 不等待维护任务、连接或首字节；下一次 FX pulse 就能显示可取消的窗口。
+    if (showWhenCurrent) ui(generation, () -> view.checking(this::cancel));
   }
 
   /**
@@ -166,7 +175,10 @@ public final class FXUpdater implements AutoCloseable {
                 if (!Thread.currentThread().isInterrupted()) result = () -> view.error(e);
               } finally {
                 synchronized (FXUpdater.this) {
-                  if (token == generation) busy = false;
+                  if (token == generation) {
+                    busy = false;
+                    checking = false;
+                  }
                 }
               }
               if (result != null) ui(token, result);
@@ -186,6 +198,7 @@ public final class FXUpdater implements AutoCloseable {
   public synchronized void cancel() {
     generation++;
     busy = false;
+    checking = false;
     if (task != null) task.cancel(true);
   }
 
